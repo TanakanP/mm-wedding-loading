@@ -921,37 +921,98 @@
     for (const sx of [-0.36, 0.36]) { c.beginPath(); c.arc(x + sx * w, y - h * 0.3, h * 0.045, 0, TAU); c.fillStyle = '#6a6a6a'; c.fill(); }
     spec(c, x - w * 0.2, y - h * 0.2, w * 0.25, h * 0.12, -0.2, 0.5);
   }
+  /* the time machine, side-on, facing +x (length L, ground at y = 0, everything above is negative y):
+     brushed stainless wedge, gull-wing door seams, louvered rear window, the coils and cables of the
+     time circuits, a fusion generator on the deck, blue flux-light along the sills */
+  const DMC = { rearW: 0.205, frontW: 0.79, wr: 0.074 };
+  function dmcP(x0, gy, L) {
+    const X = u => x0 + u * L, Y = v => gy - v * L;
+    return c => {
+      c.moveTo(X(0.005), Y(0.07)); c.lineTo(X(0.0), Y(0.14)); c.lineTo(X(0.035), Y(0.158)); c.lineTo(X(0.17), Y(0.168));
+      c.lineTo(X(0.38), Y(0.262)); c.lineTo(X(0.585), Y(0.268)); c.lineTo(X(0.735), Y(0.18)); c.lineTo(X(0.97), Y(0.142)); c.lineTo(X(1.0), Y(0.118)); c.lineTo(X(0.995), Y(0.072));
+      c.lineTo(X(DMC.frontW + 0.092), Y(0.07)); c.arc(X(DMC.frontW), Y(DMC.wr), DMC.wr * 1.18 * L, -0.1, Math.PI + 0.1, true);
+      c.lineTo(X(DMC.rearW + 0.092), Y(0.066)); c.arc(X(DMC.rearW), Y(DMC.wr), DMC.wr * 1.18 * L, -0.1, Math.PI + 0.1, true);
+      c.closePath();
+    };
+  }
+  function paintDMC(c, x0, gy, L) {
+    const rnd = rng(211), X = u => x0 + u * L, Y = v => gy - v * L, P = dmcP(x0, gy, L);
+    // stainless: it mirrors the night — dark sky above the shoulder, a bright horizon line, the dark lot below
+    fillP(c, P, lin(c, 0, Y(0.27), 0, Y(0.06), ['#5a6270', '#8a94a4', [0.42, '#c8d2de'], [0.47, '#f2f6fb'], [0.52, '#6a7280'], [0.8, '#3a4048'], '#1a1d22']));
+    within(c, P, c => {
+      grain(c, rnd, X(0), Y(0.28), L, 0.24 * L, 90, 'rgba(255,255,255,0.08)', 0.6, 0.0015);
+      grain(c, rnd, X(0), Y(0.28), L, 0.24 * L, 60, 'rgba(0,0,0,0.12)', 0.6, 0.0015);
+      // black sill strip, and the flux-light running along it
+      c.fillStyle = '#121418'; c.beginPath(); c.moveTo(X(0), Y(0.095)); c.lineTo(X(1), Y(0.095)); c.lineTo(X(1), Y(0.06)); c.lineTo(X(0), Y(0.06)); c.fill();
+      // side window (dark glass with a sky reflection), door seams, louvres on the rear glass
+      c.beginPath(); c.moveTo(X(0.455), Y(0.252)); c.lineTo(X(0.585), Y(0.26)); c.lineTo(X(0.71), Y(0.188)); c.lineTo(X(0.455), Y(0.188)); c.closePath();
+      c.fillStyle = lin(c, 0, Y(0.26), 0, Y(0.188), ['#3a4656', '#141a22', '#0a0e14']); c.fill();
+      c.fillStyle = 'rgba(200,220,255,0.18)'; c.beginPath(); c.moveTo(X(0.5), Y(0.252)); c.lineTo(X(0.56), Y(0.256)); c.lineTo(X(0.5), Y(0.19)); c.lineTo(X(0.47), Y(0.19)); c.fill();
+      c.strokeStyle = 'rgba(10,12,16,0.75)'; c.lineWidth = L * 0.003;
+      c.beginPath(); c.moveTo(X(0.43), Y(0.26)); c.lineTo(X(0.43), Y(0.1)); c.lineTo(X(0.735), Y(0.1)); c.lineTo(X(0.735), Y(0.18)); c.stroke(); // gull-wing door
+      c.beginPath(); c.moveTo(X(0.04), Y(0.13)); c.lineTo(X(0.97), Y(0.13)); c.stroke(); // shoulder crease
+      for (let i = 0; i < 9; i++) { const u = 0.18 + i * 0.022; c.fillStyle = '#0e1014'; c.beginPath(); c.moveTo(X(u), Y(0.172 + (u - 0.17) * 0.45)); c.lineTo(X(u + 0.012), Y(0.176 + (u - 0.17) * 0.45)); c.lineTo(X(u + 0.012), Y(0.163 + (u - 0.17) * 0.45)); c.lineTo(X(u), Y(0.16 + (u - 0.17) * 0.45)); c.fill(); }
+      // cables and conduits of the time circuits along the lower body
+      for (const [col, v] of [['#d86a1a', 0.105], ['#1a1a1a', 0.112], ['#c8a030', 0.118]]) { c.strokeStyle = col; c.lineWidth = L * 0.006; c.beginPath(); c.moveTo(X(0.02), Y(v)); c.bezierCurveTo(X(0.2), Y(v + 0.01), X(0.35), Y(v - 0.01), X(0.42), Y(v)); c.stroke(); }
+    });
+    inner(c, P, 'rgba(230,240,255,0.6)', L * 0.008, 0, L * 0.006);
+    inner(c, P, 'rgba(0,0,0,0.6)', L * 0.03, 0, -L * 0.012);
+    // the rear: vents and coils, a fusion generator on the deck
+    for (let i = 0; i < 3; i++) { const vx = X(0.03 + i * 0.035), vy = Y(0.185); c.fillStyle = lin(c, vx - L * 0.012, 0, vx + L * 0.012, 0, STEEL); c.fillRect(vx - L * 0.012, vy - L * 0.03, L * 0.024, L * 0.035); for (let k = 0; k < 4; k++) { c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(vx - L * 0.012, vy - L * 0.026 + k * L * 0.008, L * 0.024, L * 0.002); } }
+    c.fillStyle = lin(c, X(0.1), 0, X(0.15), 0, ['#9a9a96', '#f4f2ec', '#b8b6b0']); c.fillRect(X(0.105), Y(0.215), L * 0.04, L * 0.05);
+    c.fillStyle = '#2a2a2a'; c.fillRect(X(0.1), Y(0.222), L * 0.05, L * 0.01);
+    // lamps: amber front, red rear
+    c.fillStyle = '#ffe6a0'; c.fillRect(X(0.975), Y(0.128), L * 0.022, L * 0.012);
+    c.fillStyle = '#c81818'; c.fillRect(X(0.0), Y(0.135), L * 0.012, L * 0.02);
+    contact(c, X(0.5), gy, L * 0.55, L * 0.03, 0.8);
+  }
+  function paintWheel(c, x, y, r) {
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = rad(c, x, y, r * 0.6, r, ['#2a2a2e', '#141416', '#050506']); c.fill();
+    c.beginPath(); c.arc(x, y, r * 0.62, 0, TAU); c.fillStyle = rad(c, x, y, 0, r * 0.62, ['#e8eef6', '#9aa4b2', '#4a525e'], x - r * 0.2, y - r * 0.25); c.fill();
+    c.fillStyle = '#1a1c20'; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; c.save(); c.translate(x, y); c.rotate(a); c.fillRect(r * 0.2, -r * 0.035, r * 0.36, r * 0.07); c.restore(); } // turbine slots
+    c.beginPath(); c.arc(x, y, r * 0.16, 0, TAU); c.fillStyle = rad(c, x, y, 0, r * 0.16, ['#ffffff', '#8a94a4']); c.fill();
+  }
   def('delorean', A => {
-    let t = 0, next = 1.2, ev = null; const art = Art(A);
+    let t = 0, next = 1.0, ev = null; const art = Art(A), tint = Tint();
     const fire = Fire(A, ['#ffffff', '#ffe08a', '#ff9a2a', '#ff4a12', '#4a1004'], { buoy: 340, turb: 80, grow: 1.1, alpha: 0.9, max: 1000 });
     const smoke = Smoke(A, '#2a2226', { alpha: 0.25, buoy: 30 });
+    const VANISH = 3.2;
+    const geo = (g, ev) => { // car length, ground line, and where its front is at this moment
+      const L = g.W * 0.22, gy = g.bot - g.ch * 0.07, xs = ev.dir > 0 ? -L * 0.2 : g.W + L * 0.2, xv = ev.dir > 0 ? g.W * 0.35 : g.W * 0.65;
+      const u = clamp(ev.age / VANISH, 0, 1), front = lerp(xs, xv, u * (0.7 + 0.3 * u));
+      return { L, gy, xs, xv, front, x0: ev.dir > 0 ? front - L : front + L };
+    };
     return {
       update(dt) {
         t += dt; const g = G(A), K = g.K;
-        if (!ev && !this.ending && (next -= dt) <= 0) {
-          const dir = Math.random() < 0.5 ? 1 : -1;
-          ev = { age: 0, dir, x0: dir > 0 ? g.W * 0.06 : g.W * 0.94, ys: [g.bot - g.ch * 0.13, g.bot - g.ch * 0.045], pts: [], last: 0, arcs: [] };
-          A.gpu?.emit('glow', { x: ev.x0, y: (ev.ys[0] + ev.ys[1]) / 2, life: 0.7, size: g.ch * 0.9, color: '#bfe6ff', intensity: 2.5 });
-        }
+        if (!ev && !this.ending && (next -= dt) <= 0) ev = { age: 0, dir: Math.random() < 0.5 ? 1 : -1, pts: [], last: null, arcs: [], gone: false };
         if (ev) {
           ev.age += dt;
-          const p = sm(0.4, 1.1, ev.age), head = ev.x0 + ev.dir * g.W * 1.05 * p, step = 9 * K;
-          while (Math.abs(ev.last) < Math.abs(head - ev.x0) && ev.age > 0.4) {
-            for (const y of ev.ys) ev.pts.push({ x: ev.x0 + ev.last, y, born: ev.age });
-            ev.last += ev.dir * step;
+          const q = geo(g, ev), rearX = ev.dir > 0 ? q.x0 + DMC.rearW * q.L : q.x0 - DMC.rearW * q.L;
+          if (!ev.gone && ev.age > 0.25) { // 88 mph: the tyres lay twin trails of fire behind them
+            const step = 9 * K; if (ev.last === null) ev.last = rearX;
+            while ((rearX - ev.last) * ev.dir > step) { ev.last += ev.dir * step; for (const y of [q.gy, q.gy - g.ch * 0.022]) ev.pts.push({ x: ev.last, y, born: ev.age }); }
           }
-          for (const q of ev.pts) {
-            const k = Math.exp(-(ev.age - q.born) / 1.4);
-            if (Math.random() < dt * 12 * k) fire.add(q.x + R(-5, 5) * K, q.y, R(-14, 14) * K, -R(30, 110) * K, R(30, 56) * K * (0.6 + 0.4 * k), R(0.4, 0.95));
-            if (Math.random() < dt * 0.6 * k) smoke.add(q.x, q.y - 20 * K, 0, -R(10, 30) * K, R(30, 50) * K, R(1.5, 2.5));
+          if (!ev.gone && ev.age > 0.2) { // electricity crawling over the body, more and more
+            const rate = 8 + 40 * sm(0.2, VANISH, ev.age);
+            for (let i = every(ev, 'arc', rate, dt); i-- > 0;) {
+              const u = R(0.05, 0.95), cx = ev.dir > 0 ? q.x0 + u * q.L : q.x0 - u * q.L, cy = q.gy - q.L * R(0.08, 0.24), a = R(0, TAU), l = R(30, 110) * K;
+              if (A.gpu) A.gpu.bolt(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, { color: '#9fd4ff', width: 14 * K, life: 0.12, forks: 1, rough: 0.35 });
+              else ev.arcs.push({ pts: boltPts(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, 0.3, 5), age: 0 });
+            }
           }
-          if (ev.age < 0.5 && Math.random() < 0.6) {
-            const cx = ev.x0, cy = (ev.ys[0] + ev.ys[1]) / 2, a = R(0, TAU), l = R(60, 170) * K;
-            if (A.gpu) A.gpu.bolt(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, { color: '#9fd4ff', width: 18 * K, life: 0.14, forks: 1, rough: 0.3 });
-            else ev.arcs.push({ pts: boltPts(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, 0.3, 5), age: 0 });
+          if (!ev.gone && ev.age >= VANISH) { // gone — a flash and a shockwave where it was
+            ev.gone = true; ev.vx = q.front - ev.dir * q.L * 0.5; ev.vy = q.gy - q.L * 0.14;
+            A.gpu?.emit('glow', { x: ev.vx, y: ev.vy, life: 0.8, size: g.ch * 1.1, color: '#bfe6ff', intensity: 3 });
+            A.burst(ev.vx, ev.vy, { c: ['#bfe6ff', '#ffffff', '#9fd4ff'], n: [30, 44], g: 200, speed: [200, 600] });
+          }
+          for (const p of ev.pts) {
+            const k = Math.exp(-(ev.age - p.born) / 2.2);
+            if (Math.random() < dt * 12 * k) fire.add(p.x + R(-5, 5) * K, p.y, R(-14, 14) * K, -R(30, 110) * K, R(30, 56) * K * (0.6 + 0.4 * k), R(0.4, 0.95));
+            if (Math.random() < dt * 0.6 * k) smoke.add(p.x, p.y - 20 * K, 0, -R(10, 30) * K, R(30, 50) * K, R(1.5, 2.5));
           }
           for (const a of ev.arcs) a.age += dt; ev.arcs = ev.arcs.filter(a => a.age < 0.12);
-          if (ev.age > 5) { ev = null; next = R(1.5, 3); }
+          if (ev.age > VANISH + 5.5) { ev = null; next = R(1, 2); }
         }
         fire.update(dt); smoke.update(dt);
       },
@@ -960,28 +1021,46 @@
         const lot = art('lot', g.W, g.bot - ly, c => { c.translate(0, -ly); paintLot(c, g, ly); }, `${ly | 0}`);
         c.globalAlpha = f; c.drawImage(lot, 0, ly, g.W, g.bot - ly); c.globalAlpha = 1;
         smoke.draw(c, f);
-        if (ev && ev.age > 0.55) { // the plate: spins upright, slides, topples flat
+        if (!ev) { fire.draw(c, f); return; }
+        const q = geo(g, ev), L = q.L;
+        if (!ev.gone) { // the car, wheels turning, streaks of speed behind it, charging blue
+          const body = art('car', L * 1.02, L * 0.32, c => paintDMC(c, L * 0.01, L * 0.3, L)), wh = art('wheel', L * 0.17, L * 0.17, c => paintWheel(c, L * 0.085, L * 0.085, DMC.wr * L));
+          const charge = sm(0.2, VANISH, ev.age), spd = 1;
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 7; i++) { const yy = q.gy - L * (0.04 + i * 0.035), len = L * (0.6 + 0.5 * Math.sin(i * 2.3 + t * 9)) * spd, xe = ev.dir > 0 ? q.x0 : q.x0; c.fillStyle = lin(c, xe, 0, xe - ev.dir * len, 0, [`rgba(160,200,255,${0.25 * spd * f})`, 'rgba(160,200,255,0)']); c.fillRect(Math.min(xe, xe - ev.dir * len), yy, len, 2 * K); }
+          glow(c, q.front - ev.dir * L * 0.5, q.gy - L * 0.12, L * 0.8, '#7fbfff', 0.35 * charge * f);
+          c.globalCompositeOperation = 'source-over';
+          c.save(); c.translate(q.x0, q.gy); if (ev.dir < 0) c.scale(-1, 1); c.globalAlpha = f;
+          c.drawImage(body, -L * 0.01, -L * 0.3, L * 1.02, L * 0.32);
+          const spin = (q.front / (DMC.wr * L)) * ev.dir;
+          for (const u of [DMC.rearW, DMC.frontW]) put(c, wh, u * L, -DMC.wr * L, L * 0.17, L * 0.17, spin, 1, 1, f);
+          c.globalCompositeOperation = 'lighter'; // flux light along the sill, and the whole body flaring white just before it goes
+          c.fillStyle = `rgba(120,200,255,${(0.35 + 0.65 * charge) * f})`; c.fillRect(L * 0.02, -L * 0.092, L * 0.95, L * 0.008);
+          const flare = sm(VANISH - 0.35, VANISH, ev.age);
+          if (flare > 0) { c.globalAlpha = flare * f; c.drawImage(tint(body, '#dff2ff'), -L * 0.01, -L * 0.3, L * 1.02, L * 0.32); c.globalAlpha = 1; }
+          c.restore(); c.globalCompositeOperation = 'source-over';
+        } else {
+          const k = clamp(1 - (ev.age - VANISH) / 0.7, 0, 1);
+          if (k > 0) {
+            c.globalCompositeOperation = 'lighter';
+            c.globalAlpha = k * k * 0.3 * f; c.fillStyle = '#bfe6ff'; c.fillRect(0, 0, g.W, g.H); c.globalAlpha = 1;
+            glow(c, ev.vx, ev.vy, g.ch * 0.5 * (1.2 - k * 0.4), '#9fd4ff', 0.7 * k * f); glow(c, ev.vx, ev.vy, g.ch * 0.14, '#ffffff', k * f);
+            c.strokeStyle = `rgba(200,235,255,${0.6 * k * f})`; c.lineWidth = 3 * K; c.beginPath(); c.ellipse(ev.vx, ev.vy, g.ch * 0.6 * (1 - k), g.ch * 0.16 * (1 - k), 0, 0, TAU); c.stroke();
+            c.globalCompositeOperation = 'source-over';
+          }
+          // the licence plate left behind: spins upright, slides, topples flat
           const pw = g.ch * 0.14, ph = pw * 0.5, plate = art('plate', pw * 1.1, ph * 1.2, c => paintPlate(c, pw * 0.55, ph * 0.6, pw, ph), `${(typeof document !== 'undefined' && document.fonts?.status) || ''}`);
           const plateBack = art('plateB', pw * 1.1, ph * 1.2, c => { const P = c => c.rect(pw * 0.05, ph * 0.1, pw, ph); fillP(c, P, lin(c, 0, 0, pw, ph, ['#9a9c9a', '#d0d2ce', '#8a8c8a'])); inner(c, P, 'rgba(0,0,0,0.5)', ph * 0.06, 0, -ph * 0.03); });
-          const u = ev.age - 0.55, spin = 16 * (1 - Math.exp(-u / 0.7)), fall = sm(2.3, 2.7, u), slide = 1 - Math.exp(-u / 0.6);
-          const px = ev.x0 + ev.dir * g.W * (0.05 + 0.08 * slide), py = (ev.ys[0] + ev.ys[1]) / 2 - ph * 0.45 * (1 - fall);
-          const sxk = lerp(Math.cos(spin), 1, fall), syk = lerp(1, 0.32, fall), fade = 1 - sm(4.2, 4.8, u);
-          contact(c, px, (ev.ys[0] + ev.ys[1]) / 2 + ph * 0.1, pw * 0.6 * Math.max(0.3, Math.abs(sxk)), ph * 0.18, 0.6 * f * fade);
+          const u = ev.age - VANISH, spin = 16 * (1 - Math.exp(-u / 0.7)), fall = sm(2.3, 2.7, u), slide = 1 - Math.exp(-u / 0.6), gyp = q.gy - g.ch * 0.011;
+          const px = q.xv - ev.dir * L * 0.4 + ev.dir * g.W * 0.05 * slide, py = gyp - ph * 0.45 * (1 - fall);
+          const sxk = lerp(Math.cos(spin), 1, fall), syk = lerp(1, 0.32, fall), fade = 1 - sm(4.6, 5.4, u);
+          contact(c, px, gyp + ph * 0.1, pw * 0.6 * Math.max(0.3, Math.abs(sxk)), ph * 0.18, 0.6 * f * fade);
           put(c, sxk >= 0 ? plate : plateBack, px, py, pw * 1.1, ph * 1.2, 0, Math.max(0.04, Math.abs(sxk)), syk, f * fade);
         }
-        if (ev && ev.age < 0.7) {
-          const k = 1 - ev.age / 0.7, cx = ev.x0, cy = (ev.ys[0] + ev.ys[1]) / 2;
-          c.globalCompositeOperation = 'lighter';
-          c.globalAlpha = k * k * 0.25 * f; c.fillStyle = '#bfe6ff'; c.fillRect(0, 0, g.W, g.H); c.globalAlpha = 1;
-          glow(c, cx, cy, g.ch * 0.45 * (1.2 - k * 0.4), '#9fd4ff', 0.7 * k * f);
-          glow(c, cx, cy, g.ch * 0.12, '#ffffff', k * f);
-          c.strokeStyle = `rgba(200,235,255,${0.6 * k * f})`; c.lineWidth = 3 * K; c.beginPath(); c.ellipse(cx, cy, g.ch * 0.5 * (1 - k), g.ch * 0.2 * (1 - k), 0, 0, TAU); c.stroke();
-          for (const a of ev.arcs) drawBolt(c, a.pts, '#9fd4ff', 2.4, K, f);
-        }
-        if (ev) { // glowing scorch under the trails
-          c.globalCompositeOperation = 'lighter';
-          for (let i = 0; i < ev.pts.length; i += 6) { const q = ev.pts[i], k = Math.exp(-(ev.age - q.born) / 2); glow(c, q.x, q.y, 34 * K, '#ff6a1a', 0.18 * k * f); }
-        }
+        c.globalCompositeOperation = 'lighter';
+        for (const a of ev.arcs) drawBolt(c, a.pts, '#9fd4ff', 2.4, K, f);
+        for (let i = 0; i < ev.pts.length; i += 6) { const p = ev.pts[i], k = Math.exp(-(ev.age - p.born) / 2.5); glow(c, p.x, p.y, 34 * K, '#ff6a1a', 0.18 * k * f); } // scorch glow under the trails
+        c.globalCompositeOperation = 'source-over';
         fire.draw(c, f);
       },
     };
@@ -1029,6 +1108,25 @@
       c.restore();
     }
     spec(c, x - r * 0.3, y - r * 0.35, r * 0.3, r * 0.12, -0.6, 0.6);
+  }
+  /* Doc Ock's arms: telescoping steel vertebrae ending in three-fingered claws with a red eye-light */
+  function paintArmLink(c, x, y, r) { // one vertebra, seen side-on (long axis vertical): a fat disc with a collar
+    const P = c => c.ellipse(x, y, r * 0.62, r, 0, 0, TAU);
+    fillP(c, P, lin(c, x - r * 0.62, 0, x + r * 0.62, 0, ['#0e1014', '#3a4048', '#8a94a4', '#d0d8e2', '#4d5562', '#14171c']));
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = r * 0.08; c.beginPath(); c.moveTo(x - r * 0.55, y - r * 0.45); c.lineTo(x + r * 0.55, y - r * 0.45); c.moveTo(x - r * 0.55, y + r * 0.45); c.lineTo(x + r * 0.55, y + r * 0.45); c.stroke();
+    inner(c, P, 'rgba(0,0,0,0.7)', r * 0.25, 0, r * 0.12);
+    spec(c, x + r * 0.08, y - r * 0.1, r * 0.12, r * 0.6, 0, 0.6);
+  }
+  function paintClaw(c, x, y, r) { // pointing +x: a housing, three hooked fingers, the red light in the middle
+    c.fillStyle = lin(c, x - r, y - r * 0.5, x - r, y + r * 0.5, ['#5a626e', '#c6ced9', '#2a2f36']);
+    c.beginPath(); c.moveTo(x - r * 0.9, y - r * 0.42); c.lineTo(x - r * 0.1, y - r * 0.55); c.lineTo(x + r * 0.1, y + r * 0.55); c.lineTo(x - r * 0.9, y + r * 0.42); c.closePath(); c.fill();
+    for (const [a, k] of [[-0.75, 1], [0, 1.1], [0.75, 1]]) {
+      c.save(); c.translate(x, y); c.rotate(a);
+      const F = c => { c.moveTo(-r * 0.1, -r * 0.1); c.quadraticCurveTo(r * 0.7 * k, -r * 0.25, r * 1.05 * k, r * 0.1); c.lineTo(r * 0.85 * k, r * 0.14); c.quadraticCurveTo(r * 0.55 * k, -r * 0.02, -r * 0.1, r * 0.12); c.closePath(); };
+      fillP(c, F, lin(c, 0, -r * 0.2, 0, r * 0.15, ['#e8eef6', '#8a94a4', '#2a2f36']));
+      c.restore();
+    }
+    c.beginPath(); c.arc(x - r * 0.05, y, r * 0.22, 0, TAU); c.fillStyle = rad(c, x - r * 0.05, y, 0, r * 0.22, ['#ffffff', '#ff4a3a', '#7a0808']); c.fill();
   }
   def('fusion', (A, o) => {
     const s = sideOf(o); let t = 0, arcs = []; const art = Art(A);
@@ -1085,6 +1183,25 @@
         for (const a of arcs) a.b.forEach((pts, i) => drawBolt(c, pts, '#9fd4ff', i ? 1.4 : 2.6, K, (1 - a.age / 0.13) * f));
         c.globalCompositeOperation = 'source-over';
         c.globalAlpha = f; c.drawImage(front, x - B / 2, y - B / 2, B, B); c.globalAlpha = 1;
+        // the four arms rise from below, sway, and reach for the reactor
+        const lr = g.ch * 0.03, link = art('link', lr * 1.4, lr * 2.2, c => paintArmLink(c, lr * 0.7, lr * 1.1, lr)), cr = g.ch * 0.06, claw = art('claw', cr * 2.4, cr * 1.8, c => paintClaw(c, cr * 1.0, cr * 0.9, cr));
+        const sgn = s, edgeX = g.cx + sgn * g.W * 0.19;
+        for (let k = 0; k < 4; k++) {
+          const ph = t * (0.5 + k * 0.07) + k * 1.7, ta = [-2.5, -0.65, 2.3, 0.5][k] + 0.18 * Math.sin(ph * 1.3), tr = Rg * (1.05 + 0.08 * Math.sin(ph));
+          let tx = x + Math.cos(ta) * tr * (sgn < 0 ? 1 : -1), ty = y + Math.sin(ta) * tr * 0.8;
+          if ((tx - edgeX) * sgn < 0) tx = edgeX; // never into the logo
+          const bx = x + (k - 1.5) * g.W * 0.06 * -sgn, by = g.bot + g.ch * 0.08;
+          const c1x = bx + Math.sin(ph) * g.W * 0.08, c1y = by - g.ch * 0.35, c2x = tx + Math.cos(ta) * Rg * 0.9 * (sgn < 0 ? 1 : -1) + Math.sin(ph * 1.4) * g.W * 0.04, c2y = ty + Math.sin(ta) * Rg * 0.6 + g.ch * 0.08;
+          const Bz = u => { const v = 1 - u; return [v * v * v * bx + 3 * v * v * u * c1x + 3 * v * u * u * c2x + u * u * u * tx, v * v * v * by + 3 * v * v * u * c1y + 3 * v * u * u * c2y + u * u * u * ty]; };
+          const N = 46;
+          for (let i = 0; i < N; i++) {
+            const u = i / N, [px, py] = Bz(u), [qx, qy] = Bz(u + 0.01), a = Math.atan2(qy - py, qx - px), sz = 1.15 - 0.45 * u;
+            put(c, link, px, py, lr * 1.4 * sz, lr * 2.2 * sz, a, 1, 1, f);
+          }
+          const [px, py] = Bz(0.985), a = Math.atan2(ty - py, tx - px), open = 0.9 + 0.1 * Math.sin(t * 3 + k);
+          put(c, claw, tx, ty, cr * 2.4, cr * 1.8 * open, a, 1, 1, f);
+          c.globalCompositeOperation = 'lighter'; glow(c, tx - Math.cos(a) * cr * 0.15, ty - Math.sin(a) * cr * 0.15, cr * 0.7, '#ff3a2a', (0.55 + 0.25 * Math.sin(t * 6 + k)) * f); c.globalCompositeOperation = 'source-over';
+        }
         const dr = g.ch * 0.03, deb = { nut: art('nut', dr * 2.4, dr * 2.4, c => paintNut(c, dr * 1.2, dr * 1.2, dr, 'nut')), gear: art('gear', dr * 2.4, dr * 2.4, c => paintNut(c, dr * 1.2, dr * 1.2, dr, 'gear')), casing: art('casing', dr * 2.4, dr * 2.4, c => paintNut(c, dr * 1.2, dr * 1.2, dr, 'casing')) };
         for (const d of debris) { // nuts and bolts torn loose, spiralling in
           const dx = x + Math.cos(d.a) * d.r * g.ch, dy = y + Math.sin(d.a) * d.r * g.ch * 0.8, sz = g.ch * 0.05 * Math.min(1, d.r * 3);
@@ -3197,6 +3314,358 @@
         const ha = (s > 0 ? 0.65 : Math.PI - 0.65) + Math.sin(t * 0.5) * 0.08; // the handle trails down and outward
         c.globalAlpha = f; c.save(); c.translate(lx, ly); c.rotate(ha); c.drawImage(frame, -Rl * 1.3, -Rl * 1.3, B, Rl * 2.6); c.restore();
         c.drawImage(glass, lx - Rl * 1.2, ly - Rl * 1.2, Rl * 2.4, Rl * 2.4);
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* =================================================================
+     ICONS — a recognisable character, power or prop per film, added to a
+     scene's fx list next to its big effect (e.g. fx: [['web'], ['spiderSwing']])
+     ================================================================= */
+  /* a tapered limb from a to b (widths wa, wb), shaded across its width like a cylinder */
+  function limb(c, a, b, wa, wb, cols, rim) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    const P = c => { c.moveTo(a[0] + nx * wa, a[1] + ny * wa); c.lineTo(b[0] + nx * wb, b[1] + ny * wb); c.arc(b[0], b[1], wb, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI); c.lineTo(a[0] - nx * wa, a[1] - ny * wa); c.arc(a[0], a[1], wa, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI); c.closePath(); };
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, w = Math.max(wa, wb);
+    fillP(c, P, lin(c, mx + nx * w, my + ny * w, mx - nx * w, my - ny * w, cols));
+    return P;
+  }
+
+  /* ---------- Spider-Man: Brand New Day — swinging on a web line over the city ---------- */
+  const SUIT = { red: ['#5a0410', '#c4122a', '#ff5a5a', '#a00c22', '#3a0208'], blue: ['#08143a', '#1a3c9a', '#5a8ae8', '#14307a', '#050c24'] };
+  function paintSpidey(c, ox, oy, S) {
+    const p = (x, y) => [ox + x * S, oy + y * S], w = k => k * S;
+    const webs = (P, cx, cy) => within(c, P, c => { // the suit's web pattern
+      c.strokeStyle = 'rgba(10,0,4,0.55)'; c.lineWidth = Math.max(0.6, S * 0.004);
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * S, cy + Math.sin(a) * S); c.stroke(); }
+      for (let r = S * 0.03; r < S * 0.5; r += S * 0.03) { c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); }
+    });
+    const RIM = (P) => { inner(c, P, 'rgba(90,220,255,0.55)', S * 0.03, S * 0.012, 0); inner(c, P, 'rgba(255,80,200,0.45)', S * 0.03, -S * 0.012, 0); };
+    // legs: blue, red boots; the far one first
+    const legL = [p(-0.05, 0.52), p(-0.1, 0.72), p(-0.2, 0.9)], legR = [p(0.035, 0.52), p(0.17, 0.6), p(0.1, 0.78)];
+    for (const [hip, knee, foot] of [legL, legR]) {
+      RIM(limb(c, hip, knee, w(0.042), w(0.03), SUIT.blue)); RIM(limb(c, knee, foot, w(0.03), w(0.022), SUIT.blue));
+      c.fillStyle = rad(c, knee[0] - w(0.01), knee[1] - w(0.01), 0, w(0.032), ['#3a6ad0', '#1a3c9a']); c.beginPath(); c.arc(knee[0], knee[1], w(0.029), 0, TAU); c.fill();
+      const kb = [knee[0] + (foot[0] - knee[0]) * 0.4, knee[1] + (foot[1] - knee[1]) * 0.4], B = limb(c, kb, foot, w(0.027), w(0.024), SUIT.red); webs(B, foot[0], foot[1]); RIM(B);
+    }
+    // torso: a V of red chest over blue flanks, a red belt, the spider emblem
+    const T = c => { c.moveTo(...p(-0.095, 0.285)); c.quadraticCurveTo(ox - w(0.01), oy + w(0.255), ...p(0.085, 0.27)); c.quadraticCurveTo(...p(0.075, 0.38), ...p(0.048, 0.47)); c.lineTo(...p(0.065, 0.55)); c.lineTo(...p(-0.078, 0.55)); c.lineTo(...p(-0.058, 0.47)); c.quadraticCurveTo(...p(-0.085, 0.38), ...p(-0.095, 0.285)); c.closePath(); };
+    fillP(c, T, lin(c, ox - w(0.09), 0, ox + w(0.09), 0, SUIT.blue));
+    const chest = c => { c.moveTo(...p(-0.07, 0.29)); c.lineTo(...p(0.065, 0.278)); c.quadraticCurveTo(...p(0.05, 0.4), ...p(0.03, 0.47)); c.lineTo(...p(0.05, 0.55)); c.lineTo(...p(-0.06, 0.55)); c.lineTo(...p(-0.04, 0.47)); c.quadraticCurveTo(...p(-0.058, 0.4), ...p(-0.07, 0.29)); c.closePath(); };
+    fillP(c, chest, lin(c, ox - w(0.07), 0, ox + w(0.07), 0, SUIT.red)); webs(chest, ox - w(0.005), oy + w(0.36));
+    c.fillStyle = '#120206'; const [sx, sy] = p(-0.005, 0.345); c.beginPath(); c.ellipse(sx, sy, w(0.009), w(0.018), 0, 0, TAU); c.fill(); c.lineWidth = w(0.004); c.strokeStyle = '#120206';
+    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(sx, sy - w(0.008) + i * w(0.006)); c.quadraticCurveTo(sx + sd * w(0.024), sy - w(0.024) + i * w(0.016), sx + sd * w(0.032), sy - w(0.008) + i * w(0.02)); c.stroke(); }
+    RIM(T);
+    // arms: the right one up on the web line, the left flung out to shoot
+    const armR = [p(0.068, 0.28), p(0.035, 0.135), p(0, 0)], armL = [p(-0.085, 0.3), p(-0.2, 0.34), p(-0.3, 0.27)];
+    for (const [sh, el, ha] of [armL, armR]) {
+      const U = limb(c, sh, el, w(0.03), w(0.024), SUIT.red); webs(U, sh[0], sh[1]); RIM(U);
+      const F = limb(c, el, ha, w(0.024), w(0.02), SUIT.red); webs(F, el[0], el[1]); RIM(F);
+      c.fillStyle = rad(c, el[0] - w(0.008), el[1] - w(0.008), 0, w(0.026), ['#e8303e', '#a00c22']); c.beginPath(); c.arc(el[0], el[1], w(0.023), 0, TAU); c.fill();
+    }
+    c.fillStyle = '#c4122a'; for (const ha of [armR[2], armL[2]]) { c.beginPath(); c.arc(ha[0], ha[1], w(0.026), 0, TAU); c.fill(); } // fists
+    // head: red mask, web lines from the nose, big white lenses edged in black
+    const [hx, hy] = p(-0.022, 0.215), hr = w(0.058), H = c => c.ellipse(hx, hy, hr * 0.9, hr, -0.15, 0, TAU);
+    fillP(c, H, rad(c, hx - hr * 0.3, hy - hr * 0.3, 0, hr * 1.3, ['#ff6a6a', '#c4122a', '#4a0410']));
+    webs(H, hx, hy + hr * 0.25); RIM(H);
+    for (const sd of [-1, 1]) {
+      c.save(); c.translate(hx + sd * hr * 0.38, hy - hr * 0.05); c.rotate(sd * 0.55 - 0.15);
+      c.beginPath(); c.moveTo(-hr * 0.28, hr * 0.12); c.quadraticCurveTo(-hr * 0.3, -hr * 0.3, sd * hr * 0.05, -hr * 0.3); c.quadraticCurveTo(hr * 0.32, -hr * 0.15, hr * 0.28, hr * 0.14); c.quadraticCurveTo(0, hr * 0.28, -hr * 0.28, hr * 0.12); c.closePath();
+      c.fillStyle = '#0a0a0c'; c.fill(); c.lineWidth = hr * 0.08; c.strokeStyle = '#0a0a0c'; c.stroke();
+      c.scale(0.78, 0.7); c.fillStyle = lin(c, 0, -hr * 0.3, 0, hr * 0.2, ['#ffffff', '#dfe8f4']); c.fill();
+      c.restore();
+    }
+  }
+  function paintSkyline(c, g, h0) { // night city: towers taller toward the edges (the logo keeps a clear sky), lit windows
+    const rnd = rng(223), base = g.bot;
+    for (const [layer, col, wa] of [[0, '#141a2e', 0.22], [1, '#0a0e1c', 0.45]]) {
+      let x = -10;
+      while (x < g.W + 10) {
+        const bw = g.ch * (0.05 + rnd() * 0.07), e = Math.abs(x + bw / 2 - g.cx) / (g.W / 2), hh = g.ch * (0.06 + 0.26 * Math.pow(e, 1.3) * (0.6 + rnd() * 0.6)) * (layer ? 0.8 : 1.15);
+        c.fillStyle = col; c.fillRect(x, base - hh, bw, hh);
+        if (rnd() < 0.18 && e > 0.5) { c.beginPath(); c.moveTo(x + bw * 0.3, base - hh); c.lineTo(x + bw * 0.5, base - hh - g.ch * 0.08); c.lineTo(x + bw * 0.7, base - hh); c.fill(); } // a spire
+        for (let wy = base - hh + g.ch * 0.012; wy < base - 4; wy += g.ch * 0.016) for (let wx = x + bw * 0.12; wx < x + bw - bw * 0.12; wx += g.ch * 0.012) if (rnd() < wa * 0.35) { c.fillStyle = rnd() < 0.7 ? 'rgba(255,214,150,0.75)' : 'rgba(170,210,255,0.7)'; c.fillRect(wx, wy, g.ch * 0.005, g.ch * 0.007); }
+        x += bw + g.ch * 0.004;
+      }
+    }
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = lin(c, 0, base - h0, 0, base, ['rgba(0,0,0,0.6)', 'rgba(0,0,0,1)']); c.fillRect(0, base - h0 * 1.4, g.W, h0 * 1.4); c.globalCompositeOperation = 'source-over';
+  }
+  def('spiderSwing', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * 0.42;
+        const sky = art('sky', g.W, g.ch * 0.5, c => { c.translate(0, -(g.bot - g.ch * 0.5)); paintSkyline(c, g, g.ch * 0.35); }, `${g.top | 0}`);
+        c.globalAlpha = f; c.drawImage(sky, 0, g.bot - g.ch * 0.5, g.W, g.ch * 0.5);
+        const fig = art('spidey', S * 0.7, S * 1.02, c => paintSpidey(c, S * 0.38, S * 0.06, S));
+        // a pendulum swing from a web anchored above the frame
+        const ax = sideX(g, s, 0.3), ay = g.top - g.ch * 0.08, Lr = g.ch * 0.42, th = 0.36 * Math.sin(t * 1.25), hx = ax + Math.sin(th) * Lr, hy = ay + Math.cos(th) * Lr;
+        c.strokeStyle = `rgba(235,242,255,${0.85 * f})`; c.lineWidth = 1.8 * K; c.beginPath(); c.moveTo(ax, ay); c.lineTo(hx, hy); c.stroke();
+        c.save(); c.translate(hx, hy); c.rotate(-th * 0.9); c.scale(-s, 1); c.globalAlpha = f; c.drawImage(fig, -S * 0.38, -S * 0.06, S * 0.7, S * 1.02); c.restore();
+        // thwip: a second line shot from the free hand at the top of each swing
+        const ph = (t * 1.25 / Math.PI) % 2, shot = ph > 0.35 && ph < 0.75 ? Math.sin(((ph - 0.35) / 0.4) * Math.PI) : 0;
+        if (shot > 0) {
+          const lx = 0.29 * S * s, ly = 0.3 * S, r = -th * 0.9, fx = hx + lx * Math.cos(r) - ly * Math.sin(r), fy = hy + lx * Math.sin(r) + ly * Math.cos(r), tx = fx + s * g.W * 0.12 * shot, ty = fy - g.ch * 0.35 * shot; // from the free hand
+          c.strokeStyle = `rgba(235,242,255,${0.7 * shot * f})`; c.lineWidth = 1.4 * K; c.beginPath(); c.moveTo(fx, fy); c.lineTo(tx, ty); c.stroke();
+        }
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Avengers: Endgame — the Infinity Gauntlet: stones ignite one by one, then the snap ---------- */
+  const STONES = ['#3a8aff', '#ffd23a', '#ff2a3a', '#a24aff', '#3aff7a', '#ff8a2a']; // space, mind, reality, power, time, soul
+  function gauntletGeom(x, y, S) {
+    const fingers = [[-0.12, 0.27, -0.13], [-0.04, 0.32, -0.04], [0.04, 0.31, 0.04], [0.12, 0.25, 0.13]].map(([dx, l, a]) => ({ bx: x + dx * S, by: y - 0.6 * S, l: l * S, a }));
+    return { fingers, thumb: { bx: x - 0.16 * S, by: y - 0.42 * S, l: 0.2 * S, a: -0.75 }, center: [x, y - 0.46 * S] };
+  }
+  function paintGauntlet(c, x, y, S) {
+    const { fingers, thumb } = gauntletGeom(x, y, S);
+    const plate = (P, x0, x1) => { fillP(c, P, lin(c, x0, 0, x1, 0, GOLD)); inner(c, P, 'rgba(255,240,190,0.7)', S * 0.012, S * 0.006, S * 0.008); inner(c, P, 'rgba(50,25,0,0.8)', S * 0.03, -S * 0.006, -S * 0.012); };
+    // cuff with banded ridges
+    const cuff = c => { c.moveTo(x - 0.19 * S, y); c.lineTo(x - 0.15 * S, y - 0.32 * S); c.lineTo(x + 0.15 * S, y - 0.32 * S); c.lineTo(x + 0.19 * S, y); c.closePath(); };
+    plate(cuff, x - 0.19 * S, x + 0.19 * S);
+    c.strokeStyle = 'rgba(60,30,0,0.6)'; c.lineWidth = S * 0.008; for (const v of [0.08, 0.16, 0.24]) { c.beginPath(); c.moveTo(x - (0.19 - v * 0.12) * S, y - v * S); c.lineTo(x + (0.19 - v * 0.12) * S, y - v * S); c.stroke(); }
+    // thumb, fingers (three plated segments each), back of the hand
+    const finger = (fd, w0) => {
+      let px = fd.bx, py = fd.by; const segs = fd === thumb ? 2 : 3;
+      for (let k = 0; k < segs; k++) {
+        const l = fd.l / segs, a = fd.a + k * (fd === thumb ? 0.25 : 0.05) - Math.PI / 2, qx = px + Math.cos(a) * l, qy = py + Math.sin(a) * l, ww = w0 * (1 - k * 0.12);
+        const P = limb(c, [px, py], [qx, qy], ww, ww * 0.9, GOLD); inner(c, P, 'rgba(50,25,0,0.75)', S * 0.02, 0, -S * 0.01); inner(c, P, 'rgba(255,240,190,0.6)', S * 0.01, S * 0.005, S * 0.005);
+        px = qx; py = qy;
+      }
+    };
+    finger(thumb, 0.045 * S);
+    for (const fd of fingers) finger(fd, 0.038 * S);
+    const hand = c => { c.moveTo(x - 0.16 * S, y - 0.3 * S); c.quadraticCurveTo(x - 0.2 * S, y - 0.5 * S, x - 0.17 * S, y - 0.62 * S); c.quadraticCurveTo(x, y - 0.68 * S, x + 0.17 * S, y - 0.62 * S); c.quadraticCurveTo(x + 0.2 * S, y - 0.5 * S, x + 0.16 * S, y - 0.3 * S); c.closePath(); };
+    plate(hand, x - 0.2 * S, x + 0.2 * S);
+    c.strokeStyle = 'rgba(70,40,0,0.55)'; c.lineWidth = S * 0.007; c.beginPath(); c.ellipse(x, y - 0.46 * S, S * 0.1, S * 0.12, 0, 0, TAU); c.stroke();
+    // the stones in their settings (dark until they ignite)
+    const sockets = [...fingers.map(fd => [fd.bx, fd.by + S * 0.03, 0.03]), [thumb.bx - S * 0.02, thumb.by - S * 0.06, 0.03], [x, y - 0.46 * S, 0.055]];
+    sockets.forEach(([sx, sy, r], i) => { c.beginPath(); c.arc(sx, sy, r * S * 1.35, 0, TAU); c.fillStyle = rad(c, sx, sy, 0, r * S * 1.35, ['#fff1bd', '#a8761e', '#3a2606'], sx - r * S * 0.4, sy - r * S * 0.4); c.fill(); gem(c, sx, sy, r * S, STONES[i], '#0a0612', '#ffffff'); });
+    return sockets;
+  }
+  def('gauntlet', (A, o) => {
+    const s = sideOf(o); let t = 0, snapped = false; const art = Art(A), CY = 9;
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K, S = g.ch * 0.62, x = sideX(g, s, 0.3), y = g.bot + g.ch * 0.04, ph = t % CY;
+        if (ph < dt) snapped = false;
+        if (!snapped && ph > 5.4 && !this.ending) { // the snap
+          snapped = true; const cx = x, cy = y - 0.75 * S;
+          A.gpu?.emit('glow', { x: cx, y: cy, life: 0.9, size: g.ch * 1.3, color: '#fff2d0', intensity: 3 });
+          A.burst(cx, cy, { c: STONES, n: [40, 56], g: 60, drag: 1.2, speed: [250, 700] });
+        }
+        if (A.gpu && ph > 5.5 && ph < 8) for (let i = every(this, 'dust', 60, dt); i-- > 0;) { const xx = R(0, 1) * g.W, yy = g.top + R(0.1, 1) * g.ch; if (!inLogo(A, xx, yy, 0.9)) A.gpu.emit('smoke', { x: xx, y: yy, vx: R(10, 40) * K, vy: -R(10, 40) * K, turb: 30 * K, drag: 0.2, life: R(2, 3.5), size0: R(3, 6) * K, size1: R(6, 10) * K, color: '#8a7a6a', intensity: 0.9 * this.fa }); }
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * 0.62, x = sideX(g, s, 0.3), y = g.bot + g.ch * 0.04, ph = t % CY;
+        const B = S * 0.72, gt = art('g', B, S * 1.02, c => paintGauntlet(c, B / 2, S * 1.0, S));
+        const sockets = [0, 1, 2, 3].map(i => { const fd = gauntletGeom(x, y, S).fingers[i]; return [fd.bx, fd.by + S * 0.03, 0.03]; });
+        const th = gauntletGeom(x, y, S).thumb; sockets.push([th.bx - S * 0.02, th.by - S * 0.06, 0.03], [x, y - 0.46 * S, 0.055]);
+        const fade = 1 - sm(7.6, 8.6, ph), snap = ph > 5.4 ? Math.max(0, 1 - (ph - 5.4) / 0.6) : 0;
+        c.globalAlpha = f; c.drawImage(gt, x - B / 2, y - S, B, S * 1.02); c.globalAlpha = 1;
+        c.globalCompositeOperation = 'lighter';
+        sockets.forEach(([sx, sy, r], i) => { // each stone wakes in turn
+          const on = sm(1 + i * 0.6, 1.4 + i * 0.6, ph) * fade, pulse = 0.85 + 0.15 * Math.sin(t * 5 + i);
+          if (on <= 0) return;
+          glow(c, sx, sy, r * S * 4, STONES[i], 0.55 * on * pulse * f); glow(c, sx, sy, r * S * 1.2, '#ffffff', 0.7 * on * f);
+        });
+        const all = sm(4.4, 5.2, ph) * fade;
+        if (all > 0) { glow(c, x, y - 0.55 * S, S * 0.7, '#ffe6b0', 0.3 * all * f); for (let k = 0; k < 6; k++) { const a = t * 0.8 + k; c.strokeStyle = `rgba(255,240,210,${0.35 * all * f})`; c.lineWidth = 2 * K; c.beginPath(); c.arc(x, y - 0.5 * S, S * (0.32 + 0.04 * Math.sin(t * 3 + k)), a, a + 0.9); c.stroke(); } }
+        if (snap > 0) { c.globalAlpha = snap * snap * 0.4 * f; c.fillStyle = '#fff6e0'; c.fillRect(0, 0, g.W, g.H); c.globalAlpha = 1; c.strokeStyle = `rgba(255,240,220,${0.8 * snap * f})`; c.lineWidth = 4 * K; c.beginPath(); c.arc(x, y - 0.75 * S, g.ch * 1.2 * (1 - snap), 0, TAU); c.stroke(); }
+        c.globalCompositeOperation = 'source-over';
+      },
+    };
+  });
+
+  /* ---------- The Super Mario Bros. Movie — a warp pipe, ? blocks popping coins, a Super Mushroom ---------- */
+  const PIPE = ['#062a06', '#147014', '#3cb43c', '#b8ffa0', '#5ad04a', '#1e8a1e', '#0a3a0a'];
+  function paintPipe(c, x, y, w, h) { // y = top of the lip
+    const body = c => c.rect(x - w * 0.42, y + w * 0.22, w * 0.84, h);
+    fillP(c, body, lin(c, x - w * 0.42, 0, x + w * 0.42, 0, PIPE));
+    const lip = c => c.rect(x - w / 2, y, w, w * 0.24);
+    fillP(c, lip, lin(c, x - w / 2, 0, x + w / 2, 0, PIPE)); inner(c, lip, 'rgba(0,30,0,0.7)', w * 0.03, 0, -w * 0.02);
+    c.fillStyle = 'rgba(0,30,0,0.5)'; c.fillRect(x - w * 0.42, y + w * 0.24, w * 0.84, w * 0.04);
+    c.beginPath(); c.ellipse(x, y + w * 0.01, w * 0.44, w * 0.05, 0, 0, TAU); c.fillStyle = '#021202'; c.fill();
+  }
+  function paintQBlock(c, x, y, s, used) {
+    const P = c => c.rect(x - s / 2, y - s / 2, s, s);
+    fillP(c, P, used ? lin(c, x, y - s / 2, x, y + s / 2, ['#b0784a', '#7a4a24']) : lin(c, x - s / 2, y - s / 2, x + s / 2, y + s / 2, ['#ffe27a', '#ffb81c', '#e08a00']));
+    inner(c, P, used ? 'rgba(255,220,180,0.4)' : 'rgba(255,255,220,0.85)', s * 0.06, s * 0.04, s * 0.04);
+    inner(c, P, 'rgba(90,40,0,0.8)', s * 0.07, -s * 0.04, -s * 0.04);
+    c.fillStyle = 'rgba(60,30,0,0.8)'; for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { c.beginPath(); c.arc(x + dx * s * 0.36, y + dy * s * 0.36, s * 0.04, 0, TAU); c.fill(); }
+    if (!used) {
+      c.font = `900 ${s * 0.72}px Inter, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = 'rgba(100,40,0,0.75)'; c.fillText('?', x + s * 0.05, y + s * 0.07); c.fillStyle = '#fff8e8'; c.fillText('?', x, y + s * 0.02);
+    }
+  }
+  function paintMushroom(c, x, y, r) { // y = ground
+    const stem = c => { c.moveTo(x - r * 0.5, y); c.quadraticCurveTo(x - r * 0.62, y - r * 0.55, x - r * 0.45, y - r * 0.8); c.lineTo(x + r * 0.45, y - r * 0.8); c.quadraticCurveTo(x + r * 0.62, y - r * 0.55, x + r * 0.5, y); c.closePath(); };
+    fillP(c, stem, lin(c, x - r * 0.6, 0, x + r * 0.6, 0, ['#c8a878', '#fff0d0', '#d8b888']));
+    c.fillStyle = '#141010'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(x + sd * r * 0.18, y - r * 0.45, r * 0.07, r * 0.15, 0, 0, TAU); c.fill(); }
+    const cap = c => { c.moveTo(x - r * 1.05, y - r * 0.72); c.bezierCurveTo(x - r * 1.1, y - r * 1.9, x + r * 1.1, y - r * 1.9, x + r * 1.05, y - r * 0.72); c.quadraticCurveTo(x, y - r * 0.55, x - r * 1.05, y - r * 0.72); c.closePath(); };
+    fillP(c, cap, rad(c, x - r * 0.3, y - r * 1.45, 0, r * 1.4, ['#ff6a5a', '#e01818', '#7a0808']));
+    within(c, cap, c => { for (const [dx, dy, rr] of [[0, -1.42, 0.32], [-0.75, -1.05, 0.28], [0.75, -1.05, 0.28]]) { c.beginPath(); c.arc(x + dx * r, y + dy * r, rr * r, 0, TAU); c.fillStyle = rad(c, x + dx * r - rr * r * 0.3, y + dy * r - rr * r * 0.3, 0, rr * r, ['#ffffff', '#eeeeee', '#c8c8c8']); c.fill(); } });
+    inner(c, cap, 'rgba(255,220,220,0.6)', r * 0.08, r * 0.03, r * 0.05);
+    spec(c, x - r * 0.35, y - r * 1.5, r * 0.25, r * 0.12, -0.5, 0.7);
+  }
+  function paintMarioCoin(c, x, y, r) {
+    c.beginPath(); c.ellipse(x, y, r * 0.75, r, 0, 0, TAU); c.fillStyle = lin(c, x - r, y - r, x + r, y + r, GOLD); c.fill();
+    c.lineWidth = r * 0.1; c.strokeStyle = '#a06a10'; c.stroke();
+    c.fillStyle = '#c88a18'; c.fillRect(x - r * 0.1, y - r * 0.55, r * 0.2, r * 1.1); c.fillStyle = 'rgba(255,250,210,0.8)'; c.fillRect(x - r * 0.1, y - r * 0.55, r * 0.06, r * 1.1);
+  }
+  def('marioWorld', (A, o) => {
+    const s = -sideOf(o); let t = 0; const art = Art(A), coins = [];
+    let bumpT = 1.5, bumped = [0, 0];
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K, bs = g.ch * 0.1, bx = sideX(g, s, 0.3), by = g.top + g.ch * 0.26;
+        if ((bumpT -= dt) <= 0 && !this.ending) {
+          bumpT = R(1.6, 2.6); const i = (Math.random() * 2) | 0; bumped[i] = 0.25;
+          coins.push({ x: bx + (i ? 0.55 : -0.55) * bs * 1.05, y: by - bs * 0.6, vy: -900 * K, age: 0 });
+          A.gpu?.emit('glow', { x: bx + (i ? 0.55 : -0.55) * bs * 1.05, y: by - bs * 0.6, life: 0.3, size: bs * 1.5, color: '#ffe27a', intensity: 1.2 });
+        }
+        bumped = bumped.map(b => Math.max(0, b - dt));
+        for (const cn of coins) { cn.age += dt; cn.vy += 2600 * K * dt; cn.y += cn.vy * dt; }
+        while (coins.length && coins[0].age > 0.7) { const cn = coins.shift(); A.burst(cn.x, cn.y, { c: ['#fff6c8', '#ffe27a'], n: [8, 12], g: 0, speed: [60, 160], size: [4, 8] }); }
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, bs = g.ch * 0.1, bx = sideX(g, s, 0.3), by = g.top + g.ch * 0.26;
+        const pw = g.ch * 0.2, ph = g.ch * 0.3, px = sideX(g, s, 0.33), py = g.bot - ph;
+        const pipe = art('pipe', pw * 1.1, ph + 2, c => paintPipe(c, pw * 0.55, 0, pw, ph)), mr = g.ch * 0.07, mush = art('mush', mr * 2.4, mr * 2.1, c => paintMushroom(c, mr * 1.2, mr * 2.0, mr));
+        const blk = art('blk', bs * 1.1, bs * 1.1, c => paintQBlock(c, bs * 0.55, bs * 0.55, bs, false), `${(typeof document !== 'undefined' && document.fonts?.status) || ''}`), cn = art('coin', bs * 0.7, bs * 0.9, c => paintMarioCoin(c, bs * 0.35, bs * 0.45, bs * 0.38));
+        // a Super Mushroom rises out of the pipe, waits, and sinks again
+        const mph = t % 7, rise = sm(0.5, 1.4, mph) * (1 - sm(4.6, 5.5, mph));
+        c.save(); c.beginPath(); c.rect(px - pw, g.top, pw * 2, py - g.top + pw * 0.02); c.clip();
+        c.globalAlpha = f; c.drawImage(mush, px - mr * 1.2, py + mr * 2.2 * (1 - rise) - mr * 2.0, mr * 2.4, mr * 2.1); c.restore();
+        c.globalAlpha = f; c.drawImage(pipe, px - pw * 0.55, py, pw * 1.1, ph + 2);
+        for (let i = 0; i < 2; i++) { const b = bumped[i], lift = b > 0 ? Math.sin((1 - b / 0.25) * Math.PI) * bs * 0.25 : 0; c.drawImage(blk, bx + (i ? 0.55 : -0.55) * bs * 1.05 - bs * 0.55, by - lift - bs * 0.55, bs * 1.1, bs * 1.1); }
+        for (const k of coins) put(c, cn, k.x, k.y, bs * 0.7, bs * 0.9, 0, Math.cos(k.age * 18), 1, f);
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Dungeons & Dragons — a d20 tumbles in and lands on a natural 20 ---------- */
+  const D20 = (() => { // icosahedron: vertices, faces (CCW seen from outside), numbers with opposite faces summing to 21
+    const P = (1 + Math.sqrt(5)) / 2, V = [];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) V.push([0, a, b * P], [a, b * P, 0], [b * P, 0, a]);
+    const d = (i, j) => Math.hypot(V[i][0] - V[j][0], V[i][1] - V[j][1], V[i][2] - V[j][2]), F = [];
+    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) if (Math.abs(d(i, j) - 2) < 1e-6 && Math.abs(d(j, k) - 2) < 1e-6 && Math.abs(d(i, k) - 2) < 1e-6) {
+      const a = V[i], b = V[j], cc = V[k], n = [(b[1] - a[1]) * (cc[2] - a[2]) - (b[2] - a[2]) * (cc[1] - a[1]), (b[2] - a[2]) * (cc[0] - a[0]) - (b[0] - a[0]) * (cc[2] - a[2]), (b[0] - a[0]) * (cc[1] - a[1]) - (b[1] - a[1]) * (cc[0] - a[0])];
+      const m = [(a[0] + b[0] + cc[0]) / 3, (a[1] + b[1] + cc[1]) / 3, (a[2] + b[2] + cc[2]) / 3];
+      F.push(n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0 ? [i, j, k] : [i, k, j]);
+    }
+    const cen = f => f.map(i => V[i]).reduce((s, v) => [s[0] + v[0] / 3, s[1] + v[1] / 3, s[2] + v[2] / 3], [0, 0, 0]);
+    const num = new Array(20).fill(0); let n = 1;
+    for (let i = 0; i < 20; i++) { if (num[i]) continue; const c0 = cen(F[i]); const j = F.findIndex((f, k) => !num[k] && k !== i && cen(f).every((v, q) => Math.abs(v + c0[q]) < 1e-6)); num[i] = n; num[j] = 21 - n; n++; }
+    return { V, F, num, cen };
+  })();
+  const m3 = (a, b) => a.map((r, i) => [0, 1, 2].map(j => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]));
+  const mv = (m, v) => [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2], m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]];
+  const nrm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function axisRot(ax, th) { const [x, y, z] = nrm(ax), c = Math.cos(th), s = Math.sin(th), C = 1 - c; return [[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]]; }
+  const D20_TARGET = (() => { // the rotation that turns face "20" toward the viewer, upright
+    const fi = D20.num.indexOf(20), n = nrm(D20.cen(D20.F[fi])), up = nrm(D20.V[D20.F[fi][0]].map((v, q) => v - D20.cen(D20.F[fi])[q])), r = cross(up, n);
+    const S = [r, up, n], T = [[1, 0, 0], [0, -1, 0], [0, 0, -1]]; // target frame: right → +x, up → −y (screen up), normal → −z (toward us)
+    return [0, 1, 2].map(i => [0, 1, 2].map(j => T[0][i] * S[0][j] + T[1][i] * S[1][j] + T[2][i] * S[2][j]));
+  })();
+  def('d20', (A, o) => {
+    const s = sideOf(o); let t = 0, roll = null; const CYC = 7.5;
+    const newRoll = () => ({ age: 0, axis: [R(-1, 1), R(-1, 1), R(-1, 1)], spins: R(5, 7) * Math.PI, crit: false });
+    return {
+      update(dt) {
+        t += dt; const g = G(A);
+        if (!roll && !this.ending) roll = newRoll();
+        if (roll) {
+          roll.age += dt; const T = 2.2;
+          if (!roll.crit && roll.age > T + 0.15) { // natural 20!
+            roll.crit = true; const [x, y] = this.pos || [0, 0];
+            A.burst(x, y, { c: ['#ffd36b', '#fff6c8', '#ffb03a'], n: [18, 26], g: 120, speed: [150, 380], size: [4, 8] });
+            A.gpu?.emit('glow', { x, y, life: 0.7, size: g.ch * 0.3, color: '#ffd36b', intensity: 0.7 });
+          }
+          if (roll.age > CYC) roll = null;
+        }
+      },
+      draw() {
+        if (!roll) return;
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, Rd = g.ch * 0.11, T = 2.2, u = clamp(roll.age / T, 0, 1);
+        const xr = sideX(g, s, 0.27), xs = s < 0 ? -Rd * 2 : g.W + Rd * 2, floor = g.bot - g.ch * 0.08 - Rd * 0.9;
+        const x = lerp(xs, xr, 1 - Math.pow(1 - u, 2.2)), bounce = Math.abs(Math.sin(u * Math.PI * 3.5)) * g.ch * 0.16 * Math.pow(1 - u, 1.6), y = floor - bounce;
+        this.pos = [x, y];
+        const th = roll.spins * Math.pow(Math.max(0, 1 - u), 2), M = m3(D20_TARGET, axisRot(roll.axis, th)), sc = Rd / 1.902, out = 1 - sm(CYC - 0.8, CYC, roll.age);
+        const P = D20.V.map(v => mv(M, v)), pr = v => [x + v[0] * sc, y + v[1] * sc];
+        const L = nrm([-0.5, -0.8, -0.6]);
+        // shadow on the table
+        c.globalAlpha = f * out; contact(c, x, floor + Rd * 0.95, Rd * (1.1 - bounce / g.ch), Rd * 0.22, 0.6); c.globalAlpha = 1;
+        const faces = D20.F.map((fc, i) => ({ fc, i, n: nrm(cross(P[fc[1]].map((v, q) => v - P[fc[0]][q]), P[fc[2]].map((v, q) => v - P[fc[0]][q]))) })).filter(o => o.n[2] < 0).sort((a, b) => b.n[2] - a.n[2]);
+        for (const { fc, i, n } of faces) {
+          const pts = fc.map(k => pr(P[k])), br = 0.25 + 0.75 * Math.max(0, -(n[0] * L[0] + n[1] * L[1] + n[2] * L[2])), facing = -n[2];
+          const rr = Math.round(60 + 150 * br), gg = Math.round(8 + 30 * br), bb = Math.round(20 + 40 * br);
+          c.globalAlpha = f * out; c.beginPath(); c.moveTo(...pts[0]); c.lineTo(...pts[1]); c.lineTo(...pts[2]); c.closePath();
+          c.fillStyle = lin(c, pts[0][0], pts[0][1], (pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2, [`rgb(${rr + 30},${gg + 10},${bb + 10})`, `rgb(${rr},${gg},${bb})`, `rgb(${rr * 0.7 | 0},${gg},${bb})`]); c.fill();
+          c.strokeStyle = `rgba(255,200,200,${0.15 + 0.3 * br})`; c.lineWidth = 1.2 * K; c.stroke();
+          // the number, laid on the face
+          const C3 = [0, 1, 2].map(q => (P[fc[0]][q] + P[fc[1]][q] + P[fc[2]][q]) / 3), up = nrm(P[fc[0]].map((v, q) => v - C3[q])), rt = cross(up, n);
+          const [cx, cy] = pr(C3), k = (sc * 0.55) / 50;
+          c.save(); c.setTransform(A.DPR * rt[0] * k, A.DPR * rt[1] * k, -A.DPR * up[0] * k, -A.DPR * up[1] * k, A.DPR * cx, A.DPR * cy);
+          const num = D20.num[i], hero = num === 20 && roll.age > T;
+          c.font = 'bold 45px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillStyle = hero ? '#fff6c8' : `rgba(240,200,110,${0.5 + 0.5 * facing})`; c.fillText(String(num), 0, 3);
+          if (num === 6 || num === 9) c.fillRect(-10, 21, 20, 3); // so a 6 isn't read as a 9
+          c.restore();
+        }
+        c.globalAlpha = f * out; spec(c, x - Rd * 0.35, y - Rd * 0.45, Rd * 0.25, Rd * 0.12, -0.6, 0.35); c.globalAlpha = 1;
+        if (roll.age > T) { const k = sm(T, T + 0.3, roll.age) * out; c.globalCompositeOperation = 'lighter'; glow(c, x, y, Rd * 2.4, '#ffd36b', 0.16 * k * f * (0.8 + 0.2 * Math.sin(t * 6))); c.globalCompositeOperation = 'source-over'; }
+      },
+    };
+  });
+
+  /* ---------- Thor: Love and Thunder — Mjölnir hovering, calling down the lightning ---------- */
+  function paintMjolnir(c, x, y, S) { // origin at the centre of the head, handle hanging down
+    const hw = S * 0.6, hh = S * 0.36, dz = S * 0.11, rnd = rng(227);
+    // top and side faces (a little perspective), then the front face with knotwork
+    fillP(c, c => { c.moveTo(x - hw / 2, y - hh / 2); c.lineTo(x - hw / 2 + dz, y - hh / 2 - dz * 0.6); c.lineTo(x + hw / 2 + dz, y - hh / 2 - dz * 0.6); c.lineTo(x + hw / 2, y - hh / 2); c.closePath(); }, lin(c, 0, y - hh / 2 - dz, 0, y - hh / 2, ['#c8ced8', '#8a929e']));
+    fillP(c, c => { c.moveTo(x + hw / 2, y - hh / 2); c.lineTo(x + hw / 2 + dz, y - hh / 2 - dz * 0.6); c.lineTo(x + hw / 2 + dz, y + hh / 2 - dz * 0.6); c.lineTo(x + hw / 2, y + hh / 2); c.closePath(); }, lin(c, x + hw / 2, 0, x + hw / 2 + dz, 0, ['#4a525e', '#2a2f36']));
+    const F = c => c.rect(x - hw / 2, y - hh / 2, hw, hh);
+    fillP(c, F, lin(c, x - hw / 2, y - hh / 2, x + hw / 2, y + hh / 2, ['#9aa4b2', '#5d6674', '#c6ced9', '#6d7684', '#3a404c']));
+    within(c, F, c => { speckle(c, rnd, x - hw / 2, y - hh / 2, hw, hh, 400, ['rgba(0,0,0,0.15)', 'rgba(255,255,255,0.1)'], 0.3, 1.1); });
+    inner(c, F, 'rgba(230,240,255,0.6)', S * 0.015, S * 0.008, S * 0.008); inner(c, F, 'rgba(0,0,0,0.6)', S * 0.03, -S * 0.01, -S * 0.01);
+    c.strokeStyle = 'rgba(30,34,40,0.75)'; c.lineWidth = S * 0.012; c.strokeRect(x - hw * 0.42, y - hh * 0.36, hw * 0.84, hh * 0.72);
+    // a triquetra knot in the middle of the face
+    c.lineWidth = S * 0.016; c.strokeStyle = 'rgba(20,24,30,0.8)'; const r = hh * 0.22;
+    for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * TAU / 3; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r, a + Math.PI - 1.1, a + Math.PI + 1.1, false); c.stroke(); }
+    c.beginPath(); c.arc(x, y, r * 0.75, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(220,230,245,0.35)'; c.lineWidth = S * 0.006; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * TAU / 3; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.55 - S * 0.004, y + Math.sin(a) * r * 0.55 - S * 0.004, r, a + Math.PI - 1.1, a + Math.PI + 1.1, false); c.stroke(); }
+    // handle: leather-wrapped, a pommel and the wrist strap
+    const hy0 = y + hh / 2, hl = S * 0.62, w = S * 0.055;
+    const H = c => c.rect(x - w, hy0, w * 2, hl);
+    fillP(c, H, lin(c, x - w, 0, x + w, 0, ['#2a1608', '#7a4a24', '#4a2a12', '#1a0c04']));
+    within(c, H, c => { for (let yy = hy0; yy < hy0 + hl; yy += w * 0.8) { c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.moveTo(x - w, yy); c.lineTo(x + w, yy + w * 0.5); c.lineTo(x + w, yy + w * 0.62); c.lineTo(x - w, yy + w * 0.12); c.fill(); } });
+    c.fillStyle = lin(c, x - w * 1.4, 0, x + w * 1.4, 0, STEEL); c.fillRect(x - w * 1.3, hy0 + hl, w * 2.6, w * 1.2); c.fillRect(x - w * 1.2, hy0 - w * 0.1, w * 2.4, w * 0.5);
+    c.strokeStyle = '#3a2210'; c.lineWidth = S * 0.018; c.beginPath(); c.moveTo(x, hy0 + hl + w * 1.2); c.quadraticCurveTo(x - S * 0.1, hy0 + hl + S * 0.2, x + S * 0.02, hy0 + hl + S * 0.26); c.quadraticCurveTo(x + S * 0.1, hy0 + hl + S * 0.18, x, hy0 + hl + w * 1.2); c.stroke();
+  }
+  def('mjolnir', (A, o) => {
+    const s = sideOf(o); let t = 0, next = 1.2, charge = 0; const art = Art(A);
+    const pos = (g, t) => [sideX(g, s, 0.3) + Math.sin(t * 0.6) * g.W * 0.015, g.cy - g.ch * 0.08 + Math.sin(t * 1.1) * g.ch * 0.02];
+    return {
+      update(dt) {
+        t += dt; charge = Math.max(0, charge - dt * 0.7); const g = G(A), K = g.K, S = g.ch * 0.42, [x, y] = pos(g, t);
+        if (!this.ending && (next -= dt) <= 0) {
+          next = R(2.6, 3.8); charge = 1;
+          if (A.gpu) { A.gpu.bolt(x + R(-0.1, 0.1) * g.W, g.top - 20, x, y - S * 0.2, { color: '#cfe6ff', width: 40 * K, life: 0.4, forks: 3, rough: 0.22, intensity: 1.7 }); A.gpu.emit('glow', { x, y, life: 0.5, size: g.ch * 0.5, color: '#dff0ff', intensity: 2.2 }); }
+        }
+        if (A.gpu && charge > 0.1) for (let i = every(this, 'cr', 18 * charge, dt); i-- > 0;) { const a = R(0, TAU), l = S * R(0.3, 0.7); A.gpu.bolt(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, { color: '#9fd4ff', width: 12 * K, life: 0.1, forks: 1, rough: 0.4 }); }
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, S = g.ch * 0.42, [x, y] = pos(g, t), B = S * 1.0, hammer = art('m', B, S * 1.5, c => paintMjolnir(c, B * 0.45, S * 0.3, S));
+        c.globalCompositeOperation = 'lighter'; glow(c, x, y, S * 1.2, '#7fb0ff', (0.12 + 0.35 * charge) * f); c.globalCompositeOperation = 'source-over';
+        c.save(); c.translate(x, y); c.rotate(-0.25 * s + Math.sin(t * 0.9) * 0.06); c.globalAlpha = f; c.drawImage(hammer, -B * 0.45, -S * 0.3, B, S * 1.5); c.restore();
+        if (charge > 0.05) { c.globalCompositeOperation = 'lighter'; glow(c, x, y, S * 0.5, '#ffffff', 0.5 * charge * f); c.globalCompositeOperation = 'source-over'; }
         c.globalAlpha = 1;
       },
     };

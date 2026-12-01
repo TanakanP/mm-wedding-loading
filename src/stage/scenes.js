@@ -31,13 +31,13 @@
     { id: 'spider-man-2', title: 'Spider-Man 2', year: 2004, tint: '#c8202e', fx: [['fusion']],
       mood: { sat: 1.2, contrast: 1.1, split: 0.3, shadow: '#4a6a9a', high: '#d08060', bloom: 1.2, grain: 0.12, vignette: 0.62 }, layers: [] },
     // dew-covered webs spun across the corners
-    { id: 'spider-man-brand-new-day', title: 'Spider-Man: Brand New Day', year: 2026, tint: '#2a4fd8', fx: [['web'], ['bokehCity', { colors: ['#ff5a6a', '#5aa8ff', '#ffd59a'] }]],
+    { id: 'spider-man-brand-new-day', title: 'Spider-Man: Brand New Day', year: 2026, tint: '#2a4fd8', fx: [['web'], ['spiderSwing'], ['bokehCity', { colors: ['#ff5a6a', '#5aa8ff', '#ffd59a'] }]],
       mood: { exposure: 0.95, sat: 1.05, contrast: 1.15, split: 0.4, shadow: '#3a6a88', high: '#c87070', bloom: 1.3, threshold: 0.45, grain: 0.12, vignette: 0.68 }, layers: [] },
     // the logo in a sniper scope: lock, shot, cracked glass
     { id: 'mr-and-mrs-smith', title: 'Mr. & Mrs. Smith', year: 2005, tint: '#8b1a1a', fx: [['scope']],
       mood: { exposure: 0.95, sat: 0.7, contrast: 1.2, split: 0.35, shadow: '#5a6a7a', high: '#c0a090', bloom: 1.0, grain: 0.14, vignette: 0.7 }, layers: [] },
     // a sling-ring portal opening around the logo
-    { id: 'avengers-endgame', title: 'Avengers: Endgame', year: 2019, tint: '#6a2bbf', fx: [['portal'], ['ash', { color: '#6a6060', rate: 10, embers: 0.12 }]],
+    { id: 'avengers-endgame', title: 'Avengers: Endgame', year: 2019, tint: '#6a2bbf', fx: [['portal'], ['gauntlet'], ['ash', { color: '#6a6060', rate: 10, embers: 0.12 }]],
       mood: { sat: 1.05, contrast: 1.12, split: 0.4, shadow: '#6a4a8a', high: '#d09050', bloom: 1.3, grain: 0.12, vignette: 0.66 }, layers: [] },
     // the Everything Bagel, a void ringed with everything
     { id: 'everything-everywhere', title: 'Everything Everywhere All at Once', year: 2022, tint: '#7b5cff', fx: [['bagel'], ['glints', { colors: ['#ff6ad5', '#7bdcff', '#ffe36b'], rate: 4 }]],
@@ -46,7 +46,7 @@
     { id: 'barbie', title: 'Barbie', year: 2023, tint: '#ff4fa3', fx: [['barbieBox'], ['glints', { colors: ['#ffffff', '#ffc0e0'], rate: 7 }]],
       mood: { exposure: 1.15, sat: 1.15, contrast: 0.9, lift: 0.08, split: 0.45, shadow: '#b07090', high: '#ffc0d8', bloom: 1.4, threshold: 0.45, grain: 0.08, vignette: 0.45 }, layers: [] },
     // a giant Super Star, spinning and flashing rainbow
-    { id: 'super-mario', title: 'The Super Mario Bros. Movie', year: 2023, tint: '#e3262b', fx: [['powerStar'], ['glints', { colors: ['#fff6c8', '#ffffff'], rate: 5 }]],
+    { id: 'super-mario', title: 'The Super Mario Bros. Movie', year: 2023, tint: '#e3262b', fx: [['powerStar', { side: 1 }], ['marioWorld', { side: 1 }], ['glints', { colors: ['#fff6c8', '#ffffff'], rate: 5 }]],
       mood: { exposure: 1.1, sat: 1.3, contrast: 1.05, lift: 0.02, split: 0.2, shadow: '#5a6aa0', high: '#e0c070', bloom: 1.3, grain: 0.08, vignette: 0.5 }, layers: [] },
     // a big polished ZPD badge catching the light
     { id: 'zootopia-2', title: 'Zootopia 2', year: 2025, tint: '#3fa86b', fx: [['badge'], ['motes', { colors: ['#e8ff9a', '#fff2c8'], rate: 4, size: [3, 6] }]],
@@ -64,7 +64,7 @@
     { id: 'masters-of-the-universe', title: 'Masters of the Universe', year: 2026, tint: '#9b59ff', fx: [['powerSword'], ['motes', { colors: ['#cfa8ff', '#e8d6ff'], rate: 5, size: [3, 6] }]],
       mood: { sat: 1.1, contrast: 1.15, split: 0.45, shadow: '#5a3a8a', high: '#c8a0e0', bloom: 1.4, threshold: 0.45, grain: 0.12, vignette: 0.7 }, layers: [] },
     // a torrent of dragon fire across the sky
-    { id: 'dungeons-and-dragons', title: 'Dungeons & Dragons: Honor Among Thieves', year: 2023, tint: '#a8323a', fx: [['dragonFire'], ['ash', { color: '#5a4a40', rate: 6, embers: 0.6 }]],
+    { id: 'dungeons-and-dragons', title: 'Dungeons & Dragons: Honor Among Thieves', year: 2023, tint: '#a8323a', fx: [['dragonFire'], ['d20'], ['ash', { color: '#5a4a40', rate: 6, embers: 0.6 }]],
       mood: { sat: 1.0, contrast: 1.1, lift: 0.02, split: 0.4, shadow: '#5a4a5a', high: '#d09858', bloom: 1.25, grain: 0.14, vignette: 0.66 }, layers: [] },
     // the AllSpark cube turning in 3D, crackling blue
     { id: 'transformers', title: 'Transformers', year: 2007, tint: '#3a7bd5', fx: [['allspark'], ['ash', { color: '#707070', rate: 5, embers: 0.5 }]],
@@ -94,7 +94,7 @@
     { id: 'john-wick', title: 'John Wick', year: 2014, tint: '#c9a24a', fx: [['coin'], ['neonRain', { colors: ['#d080ff', '#80c8ff'], rate: 150 }], ['bokehCity', { colors: ['#c040ff', '#40a0ff', '#ff4080'] }]],
       mood: { exposure: 0.95, sat: 1.15, contrast: 1.25, split: 0.55, shadow: '#3a5a8a', high: '#d070c0', bloom: 1.5, threshold: 0.42, grain: 0.14, vignette: 0.74 }, layers: [] },
     // the Bifrost slams down behind the logo
-    { id: 'thor-love-and-thunder', title: 'Thor: Love and Thunder', year: 2022, tint: '#7b4dff', fx: [['bifrost'], ['stars', { depth: 0.7 }]],
+    { id: 'thor-love-and-thunder', title: 'Thor: Love and Thunder', year: 2022, tint: '#7b4dff', fx: [['bifrost'], ['mjolnir'], ['stars', { depth: 0.7 }]],
       mood: { exposure: 1.02, sat: 1.25, contrast: 1.05, split: 0.25, shadow: '#6a5aa0', high: '#e0b080', bloom: 1.3, grain: 0.1, vignette: 0.6 }, layers: [] },
     // sunlight shafts through the forest canopy
     { id: 'hoppers', title: 'Hoppers', year: 2026, tint: '#6aa84f', fx: [['godRays'], ['motes', { colors: ['#fff2c8'], rate: 6, size: [3, 6], rise: 4 }]],
