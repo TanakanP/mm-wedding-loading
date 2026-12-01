@@ -1149,6 +1149,6 @@ import { HEROES } from './heroes.js';
 
   /* ---------- go ---------- */
   if (!cfg.letterbox) body.classList.add('nobars');
-  if (cfg.debug) { dbg.hidden = false; window.__engine = { parts, disintegrate, burst }; }
+  if (cfg.debug) { dbg.hidden = false; window.__engine = { parts, disintegrate, burst, play(id) { const i = SCENES.findIndex(x => x.id === id); if (i < 0) return false; end(0); pendingIndex = i; return true; } }; } // play(id): jump straight to a film (testing)
   resize(); showUI(); keepAwake();
 

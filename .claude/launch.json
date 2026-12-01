@@ -18,6 +18,16 @@
         "preview"
       ],
       "port": 5181
+    },
+    {
+      "name": "screensaver-props",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5183"
+      ],
+      "port": 5183
     }
   ]
 }

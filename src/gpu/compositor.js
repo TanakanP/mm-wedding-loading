@@ -82,6 +82,7 @@ function flickerAt(t) {
 }
 
 function webglOK() {
+  if (new URLSearchParams(location.search).has('nogl')) return false; // ?nogl: test the 2D fallback
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
