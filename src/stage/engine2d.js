@@ -950,11 +950,13 @@ import { HEROES } from './heroes.js';
   const BG_FX = new Set(['nebula', 'sea', 'pulse']);
 
   /* toolkit handed to the big per-film effects in heroes.js */
-  let glitchT = null;
+  let glitchT = null, gpuFx = null;
+  export function setGpu(fx) { gpuFx = fx; }
   const API = {
     ctx, R, pick, clamp, smooth, sign, TAU, U, sprite,
     get W() { return W; }, get H() { return H; }, get BAR() { return BAR; }, get K() { return K; }, get DPR() { return DPR; }, get T() { return T; },
     logo: logoZone,
+    get gpu() { return gpuFx; }, // GPU effects toolkit (null in the 2D fallback)
     burst: (x, y, o) => burst(x, y, o, cur && cur.tag),
     glitch(sec) { centerEl.classList.add('glitch'); clearTimeout(glitchT); glitchT = setTimeout(() => centerEl.classList.remove('glitch'), sec * 1000); },
   };
@@ -1056,7 +1058,7 @@ import { HEROES } from './heroes.js';
     while (dustAcc >= 1) { dustAcc--; spawn(DUST, null); }
 
     for (const f of fxs) { f.fa = clamp(f.fa + (f.ending ? -dt / 1.5 : dt / 1.5), 0, 1); f.update(dt); }
-    fxs = fxs.filter(f => !(f.done && f.fa <= 0));
+    fxs = fxs.filter(f => { const gone = f.done && f.fa <= 0; if (gone) f.dispose?.(); return !gone; });
     for (let i = parts.length - 1; i >= 0; i--) if (!step(parts[i], dt)) { const p = parts[i]; if (p.L) p.L._n--; parts.splice(i, 1); }
     for (let k = 0; k < 3; k++) tint[k] += (tintT[k] - tint[k]) * Math.min(1, dt * 0.7);
 
@@ -1098,11 +1100,11 @@ import { HEROES } from './heroes.js';
     const saved = parts.length;
     for (const sc of SCENES) {
       const fx = (sc.fx || []).map(e => makeFx(e, sc));
-      for (const f of fx) { f.fa = 0.002; for (let i = 0; i < 3; i++) { f.update(1 / 60); f.draw(); } }
+      for (const f of fx) { f.fa = 0.002; for (let i = 0; i < 3; i++) { f.update(1 / 60); f.draw(); } f.dispose?.(); }
       for (const L of sc.layers || []) for (let i = 0; i < 2; i++) spawn(L, null, null, true);
     }
     for (let i = parts.length - 1; i >= saved; i--) { const p = parts[i]; if (p.L) p.L._n--; parts.splice(i, 1); }
-    centerEl.classList.remove('glitch'); clearTimeout(glitchT);
+    centerEl.classList.remove('glitch'); clearTimeout(glitchT); gpuFx?.clear();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#0a0609'; ctx.fillRect(0, 0, cv.width, cv.height);
   }
 

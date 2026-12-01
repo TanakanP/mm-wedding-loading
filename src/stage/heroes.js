@@ -1370,7 +1370,7 @@
   /* =================================================================
      23  Sinners — the juke joint burns: twin bonfires, embers to the sky
      ================================================================= */
-  def('bonfire', A => {
+  def('bonfire2d', A => { // Canvas-2D version, used when WebGL is unavailable
     let t = 0, acc = 0, eacc = 0;
     const fire = Fire(A, ['#ffffff', '#ffe08a', '#ffa030', '#ff4a10', '#6a1206'], { buoy: 520, turb: 110, grow: 0.9, alpha: 0.85, max: 1000 });
     const sp = Sparks(A);
@@ -1388,6 +1388,38 @@
         for (const sd of [-1, 1]) glow(c, g.cx + sd * g.W * 0.36, g.bot - g.ch * 0.15, g.ch * 0.8, '#ff5a1a', (0.22 + 0.06 * Math.sin(t * 13 + sd)) * f);
         fire.draw(c, f); sp.draw(c, f);
       },
+    };
+  });
+
+  /* GPU version: layered volumetric flames + ember streaks + smoke, glowing through the bloom pass */
+  def('bonfire', (A, o) => {
+    if (!A.gpu) return HEROES.bonfire2d(A, o);
+    const gpu = A.gpu; let t = 0, flames = null;
+    const acc = {}, tick = (k, rate, dt) => { acc[k] = (acc[k] || 0) + rate * dt; const n = acc[k] | 0; acc[k] -= n; return n; };
+    const SIDES = [-1, 1];
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K, f = this.fa, base = g.bot + g.ch * 0.02;
+        if (!flames) flames = SIDES.flatMap(() => [gpu.flame({ palette: 'fire' }), gpu.flame({ palette: 'fire', speed: 1.25 }), gpu.flame({ palette: 'red', speed: 0.85 })]);
+        SIDES.forEach((sd, j) => {
+          const bx = g.cx + sd * g.W * 0.36;
+          flames[j * 3].set({ x: bx, y: base, w: g.W * 0.2, h: g.ch * 0.62, alpha: f });
+          flames[j * 3 + 1].set({ x: bx - sd * g.W * 0.07, y: base, w: g.W * 0.11, h: g.ch * 0.42, alpha: f });
+          flames[j * 3 + 2].set({ x: bx + sd * g.W * 0.08, y: base, w: g.W * 0.12, h: g.ch * 0.34, alpha: 0.9 * f });
+        });
+        if (this.ending) return;
+        for (const sd of SIDES) {
+          const bx = g.cx + sd * g.W * 0.36, k = sd < 0 ? 'l' : 'r';
+          for (let i = tick('e' + k, 34, dt); i-- > 0;) gpu.emit('spark', { x: bx + R(-0.08, 0.08) * g.W, y: base - g.ch * R(0.1, 0.35), vx: R(-50, 50) * K, vy: -R(160, 340) * K, gy: -30 * K, drag: 0.35, life: R(1.6, 3.2), size: R(2.5, 4.5) * K, color: pick(['#ffb04a', '#ffd36b', '#ff7a2a']), intensity: 3 });
+          for (let i = tick('p' + k, 50, dt); i-- > 0;) gpu.emit('fire', { x: bx + R(-0.07, 0.07) * g.W, y: base - g.ch * 0.02, vx: R(-20, 20) * K, vy: -R(60, 150) * K, gy: -280 * K, drag: 0.7, life: R(0.5, 1.1), size0: g.ch * R(0.05, 0.08), size1: g.ch * R(0.1, 0.16), color: '#ff5a14', intensity: 1.1 });
+          for (let i = tick('s' + k, 7, dt); i-- > 0;) gpu.emit('smoke', { x: bx + R(-0.05, 0.05) * g.W, y: base - g.ch * 0.55, vx: R(-15, 15) * K, vy: -R(25, 55) * K, gy: -12 * K, drag: 0.3, life: R(3, 5), size0: g.ch * 0.12, size1: g.ch * 0.32, color: '#241c1e', intensity: 0.5 });
+        }
+      },
+      draw() { // warm light the fires throw on the scene
+        const g = G(A), c = pen(A, 'lighter'), f = this.fa;
+        for (const sd of SIDES) glow(c, g.cx + sd * g.W * 0.36, g.bot - g.ch * 0.15, g.ch * 0.85, '#ff5a1a', (0.2 + 0.06 * Math.sin(t * 13 + sd)) * f);
+      },
+      dispose() { flames?.forEach(fl => fl.remove()); flames = null; },
     };
   });
 

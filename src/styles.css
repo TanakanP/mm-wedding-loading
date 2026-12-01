@@ -136,3 +136,6 @@ body.nobars .caption { position: absolute; bottom: 3vmin; }
 body.idle .hint { opacity: 0; }
 body.nobars .hint { top: 2vmin; transform: none; }
 .debug { position: fixed; left: 1vmin; bottom: 1vmin; z-index: 8; font: 11px/1.2 ui-monospace, Menlo, monospace; color: #9f9; background: rgba(0, 0, 0, 0.5); padding: 4px 6px; }
+
+/* ?lab test bench: hide the logo and captions */
+body.lab .center, body.lab .bar, body.lab .hint { display: none; }

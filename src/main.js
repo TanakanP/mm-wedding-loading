@@ -18,9 +18,12 @@ import '@fontsource/playfair-display/500-italic.css';
 import './styles.css';
 import * as stage from './stage/engine2d.js';
 import { createCompositor } from './gpu/compositor.js';
+import { startLab } from './lab.js';
 
 const gpu = createCompositor(stage.cv);
-if (gpu.gpu) stage.useGpuGlow();
+if (gpu.gpu) { stage.useGpuGlow(); stage.setGpu(gpu.fx); }
+if (stage.cfg.debug) window.__gpu = gpu; // inspect from the console
+const lab = gpu.gpu && new URLSearchParams(location.search).has('lab') ? startLab(gpu.fx) : null;
 
 /* ---------- adaptive quality ---------- */
 const Q = { scale: 1, min: 0.55, max: 1, refDt: 1 / 60, slow: 0, frames: 0, winT: 0, calm: 0, cool: 3 };
@@ -58,7 +61,7 @@ function loop(now) {
   let dt = (now - last) / 1000; last = now;
   if (!(dt > 0)) return;      // duplicate timestamp
   if (dt > 0.1) dt = 0.1;     // tab was hidden / long hiccup: never jump
-  stage.frame(dt);
+  if (lab) lab.update(dt); else stage.frame(dt);
   gpu.render(dt);
   trackQuality(dt);
   if (stage.cfg.debug) stage.stats.extra = ` · ${gpu.info()} · q ${Q.scale.toFixed(2)}`;

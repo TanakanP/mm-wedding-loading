@@ -46,6 +46,8 @@ Add these to the address, e.g. `/?movie=coco&dur=25`:
 - `dur=25`: fixed seconds per film. `min=20&max=30` (the default) picks a random length between the two.
 - `caption=0`: no captions. `letterbox=0`: no bars.
 - `debug`: shows fps, particles, current film, GPU buffer size and the adaptive quality level.
+- `lab`: a test bench for the GPU building blocks (fire, flames, sparks, smoke, glows, lightning), with
+  no films or logo. Use it when tuning an effect.
 
 ## How it renders
 
@@ -57,8 +59,17 @@ Add these to the address, e.g. `/?movie=coco&dur=25`:
   post-processing chain (chromatic aberration, bloom, light leaks between films, projector flicker,
   vignette and film grain). Shaders and effect caches are warmed up during loading, so a film's first
   appearance doesn't stutter. Without WebGL it falls back to the plain 2D canvas.
+- `src/gpu/fx/`: the GPU effects toolkit that film effects receive as `A.gpu`:
+  - **particles**: fire, glow, spark and smoke, simulated in the vertex shader, thousands per draw call
+  - **flame**: a volumetric shader fire with licking tongues
+  - **lightning**: HDR ribbons with branches and flicker
+
+  All of them use the same CSS-pixel coordinates as the 2D layer, and output HDR light so the bloom
+  makes it glow. Sinners' bonfires are the first effect built on it; every film keeps its 2D version
+  as the no-WebGL fallback.
 - `src/styles.css` + `index.html`: logo, hashtag, letterbox and captions as HTML on top. Their
   animations only change opacity or transform, so they never trigger a repaint.
 
-Roadmap: phase 2 builds GPU fire, smoke, sparks and lightning; phase 3 ports the film effects to native
-WebGL so they feed the same post-processing chain.
+Roadmap: phase 3 ports the remaining film effects onto the GPU toolkit, starting with the fire,
+lightning and spark-heavy ones (Goblet of Fire, Back to the Future, D&D, Edge of Tomorrow, Masters of
+the Universe, Endgame's portal, Thor).

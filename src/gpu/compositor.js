@@ -16,6 +16,7 @@ import {
   EffectComposer, RenderPass, EffectPass, Effect, BlendFunction,
   BloomEffect, ChromaticAberrationEffect, VignetteEffect, NoiseEffect,
 } from 'postprocessing';
+import { createFx } from './fx/index.js';
 
 /* light leak between reels + projector flicker, done in one tiny shader */
 const gradeFrag = /* glsl */ `
@@ -69,10 +70,15 @@ export function createCompositor(source) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   document.body.prepend(renderer.domElement);
 
+  // one scene in CSS pixels, y down (same space as the 2D layer): the 2D picture is a full-screen
+  // quad at the back, GPU effects (fire, sparks, lightning…) are drawn over it in HDR
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const material = new THREE.MeshBasicMaterial({ toneMapped: false });
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+  const camera = new THREE.OrthographicCamera(0, 1, 0, 1, -10, 10);
+  const material = new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, depthWrite: false });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+  quad.frustumCulled = false; quad.renderOrder = -1;
+  scene.add(quad);
+  const fx = createFx(scene);
 
   let tex = null, texW = 0, texH = 0;
   function syncTexture() { // a canvas that changed size needs a fresh GPU texture
@@ -104,7 +110,10 @@ export function createCompositor(source) {
   return {
     gpu: true,
     renderer,
+    fx,
     setSize(w, h, scale) {
+      camera.left = 0; camera.right = w; camera.top = 0; camera.bottom = h; camera.updateProjectionMatrix();
+      quad.scale.set(w, -h, 1); quad.position.set(w / 2, h / 2, 0); // −h: canvas rows run downwards
       // the source art is capped at 2560 px wide, so post effects above that only cost frames (matters on 4K TVs)
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, 2560 / Math.max(1, w)) * scale);
       renderer.setSize(w, h, true);
@@ -120,9 +129,10 @@ export function createCompositor(source) {
       if (leakT >= 0) { leakT += dt / 3.4; if (leakT >= 1) leakT = -1; }
       grade.uniforms.get('leak').value = Math.max(0, leakT);
       grade.uniforms.get('flicker').value = flickerAt(time);
+      fx.update(dt);
       composer.render(dt);
     },
-    info() { const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s); return `${s.x}×${s.y}`; },
+    info() { const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s); return `${s.x}×${s.y} · ${fx.stats()}`; },
   };
 }
 
@@ -131,5 +141,5 @@ function fallback(source) {
   source.id = 'stage';
   document.body.prepend(source);
   document.body.classList.add('no-gpu');
-  return { gpu: false, setSize() {}, warm() {}, cut() {}, render() {}, info: () => '2D fallback' };
+  return { gpu: false, fx: null, setSize() {}, warm() {}, cut() {}, render() {}, info: () => '2D fallback' };
 }
