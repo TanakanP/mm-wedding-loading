@@ -13,7 +13,7 @@
 ------------------------------------------------------------------- */
   // films whose pieces must sit on opposite sides share one random side, picked per page load
   const side = () => (Math.random() < 0.5 ? -1 : 1);
-  const SD = { pika: side(), gs: side(), tf: side(), lilo: side(), eot: side() };
+  const SD = { pika: side(), gs: side(), tf: side(), lilo: side(), eot: side(), jw: side() };
   const SCENES = [
     // the blue door swings open; warm light pours out
     { id: 'notting-hill', title: 'Notting Hill', year: 1999, tint: '#3d6fb5', fx: [['door'], ['motes', { colors: ['#ffe2b0'], rate: 5, size: [3, 7], rise: 5 }]],
@@ -22,7 +22,7 @@
     { id: 'goblet-of-fire', title: 'Harry Potter and the Goblet of Fire', year: 2005, tint: '#2a5bd7', fx: [['goblet'], ['candles']],
       mood: { exposure: 0.95, sat: 0.75, contrast: 1.15, lift: 0.02, split: 0.4, shadow: '#506a8a', high: '#a8b8d0', bloom: 1.3, threshold: 0.45, grain: 0.16, vignette: 0.72 }, layers: [] },
     // rain running down the window, the wedding lights beyond
-    { id: 'about-time', title: 'About Time', year: 2013, tint: '#b0473a', fx: [['rainGlass']],
+    { id: 'about-time', title: 'About Time', year: 2013, tint: '#b0473a', fx: [['weddingCouple'], ['rainGlass']],
       mood: { exposure: 1.05, sat: 0.92, contrast: 0.9, lift: 0.05, split: 0.35, shadow: '#7a6a6a', high: '#d0a070', bloom: 1.25, threshold: 0.45, grain: 0.12, vignette: 0.55 }, layers: [] },
     // the enchanted rose under glass, losing a petal
     { id: 'beauty-and-the-beast', title: 'Beauty and the Beast', year: 2017, tint: '#d9a42a', fx: [['rose'], ['glints', { colors: ['#ffe6a8', '#ffffff'], rate: 5 }], ['motes', { colors: ['#ffd59a'], rate: 3 }]],
@@ -85,16 +85,16 @@
     { id: 'sinners', title: 'Sinners', year: 2025, tint: '#b3261e', fx: [['bonfire']],
       mood: { exposure: 0.98, sat: 0.7, contrast: 1.2, lift: 0.02, split: 0.55, shadow: '#4a3030', high: '#d8a868', bloom: 1.2, grain: 0.26, vignette: 0.76 }, layers: [] },
     // the glowing marigold bridge arching over everything
-    { id: 'coco', title: 'Coco', year: 2017, tint: '#ff8c1a', fx: [['marigoldBridge'], ['bokehCity', { colors: ['#ff9d1c', '#c060ff', '#ff5fa2'], rate: 2.6 }]],
+    { id: 'coco', title: 'Coco', year: 2017, tint: '#ff8c1a', fx: [['marigoldBridge'], ['coco'], ['bokehCity', { colors: ['#ff9d1c', '#c060ff', '#ff5fa2'], rate: 2.6 }]],
       mood: { exposure: 1.02, sat: 1.25, contrast: 1.05, split: 0.45, shadow: '#6a4a90', high: '#f0a040', bloom: 1.4, threshold: 0.42, grain: 0.1, vignette: 0.62 }, layers: [] },
     // a Hawaiian sunset over the sea, palms swaying
     { id: 'lilo-and-stitch', title: 'Lilo & Stitch', year: 2025, tint: '#2bb3c0', fx: [['tropicalSunset', { side: SD.lilo }], ['stitch', { side: -SD.lilo }], ['glints', { colors: ['#ffd59a', '#ffffff'], area: [0, 0.82, 1, 1], rate: 10 }]],
       mood: { exposure: 1.05, sat: 1.2, contrast: 1.05, split: 0.45, shadow: '#3a7a8a', high: '#f0a860', bloom: 1.3, grain: 0.1, vignette: 0.6 }, layers: [] },
     // adamantium claws (and a katana) rip the screen
-    { id: 'deadpool-and-wolverine', title: 'Deadpool & Wolverine', year: 2024, tint: '#c8102e', fx: [['clawSlash']],
+    { id: 'deadpool-and-wolverine', title: 'Deadpool & Wolverine', year: 2024, tint: '#c8102e', fx: [['dpw'], ['clawSlash']],
       mood: { sat: 1.15, contrast: 1.2, split: 0.4, shadow: '#6a3a3a', high: '#e0c060', bloom: 1.2, grain: 0.14, vignette: 0.7 }, layers: [] },
     // a Continental gold coin spinning in neon light
-    { id: 'john-wick', title: 'John Wick', year: 2014, tint: '#c9a24a', fx: [['coin'], ['neonRain', { colors: ['#d080ff', '#80c8ff'], rate: 150 }], ['bokehCity', { colors: ['#c040ff', '#40a0ff', '#ff4080'] }]],
+    { id: 'john-wick', title: 'John Wick', year: 2014, tint: '#c9a24a', fx: [['coin', { side: SD.jw }], ['continental', { side: SD.jw }], ['neonRain', { colors: ['#d080ff', '#80c8ff'], rate: 150 }], ['bokehCity', { colors: ['#c040ff', '#40a0ff', '#ff4080'] }]],
       mood: { exposure: 0.95, sat: 1.15, contrast: 1.25, split: 0.55, shadow: '#3a5a8a', high: '#d070c0', bloom: 1.5, threshold: 0.42, grain: 0.14, vignette: 0.74 }, layers: [] },
     // the Bifrost slams down behind the logo
     { id: 'thor-love-and-thunder', title: 'Thor: Love and Thunder', year: 2022, tint: '#7b4dff', fx: [['bifrost'], ['mjolnir'], ['stars', { depth: 0.7 }]],
@@ -103,7 +103,7 @@
     { id: 'hoppers', title: 'Hoppers', year: 2026, tint: '#6aa84f', fx: [['godRays'], ['motes', { colors: ['#fff2c8'], rate: 6, size: [3, 6], rise: 4 }]],
       mood: { exposure: 1.05, sat: 1.05, contrast: 0.95, lift: 0.04, split: 0.35, shadow: '#5a7a6a', high: '#e0c890', bloom: 1.25, threshold: 0.45, grain: 0.1, vignette: 0.58 }, layers: [] },
     // Andy's cloud-wallpaper sky
-    { id: 'toy-story-5', title: 'Toy Story 5', year: 2026, tint: '#3b8de0', fx: [['wallpaper']],
+    { id: 'toy-story-5', title: 'Toy Story 5', year: 2026, tint: '#3b8de0', fx: [['wallpaper'], ['toyBits']],
       mood: { exposure: 1.1, sat: 1.2, contrast: 1.0, lift: 0.02, split: 0.15, shadow: '#5a7ab0', high: '#e8d8a0', bloom: 1.1, grain: 0.06, vignette: 0.45 }, layers: [] },
     // a jump point tearing open around the logo
     { id: 'guardians-vol-3', title: 'Guardians of the Galaxy Vol. 3', year: 2023, tint: '#ff5fa2', fx: [['hyperspace'], ['walkman'], ['stars', { depth: 1, rate: 20 }]],
