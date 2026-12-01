@@ -8,8 +8,6 @@
      tint    colour of the background glow           year  shown in caption
      layers  optional extra particle layers (engine.js), normally empty
 ------------------------------------------------------------------- */
-(function (global) {
-  'use strict';
   const SCENES = [
     // the blue door swings open; warm light pours out
     { id: 'notting-hill', title: 'Notting Hill', year: 1999, tint: '#3d6fb5', fx: [['door']], layers: [] },
@@ -81,5 +79,4 @@
     { id: 'sheep-detectives', title: 'The Sheep Detectives', year: 2026, tint: '#cfa86a', fx: [['magnifier']], layers: [] },
   ];
 
-  global.SCENES = SCENES;
-})(window);
+  export { SCENES };

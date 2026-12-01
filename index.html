@@ -5,14 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>#MeenToBeWithMi · Now Showing</title>
   <meta name="theme-color" content="#000000">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <meta name="description" content="#MeenToBeWithMi — cinematic wedding idle screen">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
+  <!-- the WebGL canvas (#stage) is inserted here by src/gpu/compositor.js -->
 
   <main class="center">
     <div class="halo" aria-hidden="true"></div>
@@ -27,12 +24,6 @@
             <stop offset="0.82" stop-color="#f1dcaa"/>
             <stop offset="1" stop-color="#c49d57"/>
           </linearGradient>
-          <linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="-500" y1="0" x2="0" y2="0">
-            <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-            <stop offset="0.5" stop-color="#fff" stop-opacity="0.85"/>
-            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-            <animateTransform attributeName="gradientTransform" type="translate" values="-600 0; 2300 0; 2300 0" keyTimes="0; 0.45; 1" dur="9s" repeatCount="indefinite"/>
-          </linearGradient>
           <g id="mono">
             <path d="M346.94,502.88c-14.03,93.15-115.54,110.79-113.150,104.210l1.82-5.02c30.43-7.06,55.96-24.37,76.3-47.33,8.42-14.37,17.31-27.870,20.56-44.33,7.78-39.47-4.06-77.43-39.86-95.99-34.2-17.74-72.66-18.52-109.530-7.98-75.5,21.58-135.81,93.02-149.32,170.63-8.93,51.3,8.51,106.16,56.95,129.13,93,44.09,189.34-10.71,258.3-77.27,53.3-51.45,109.83-122.07,149.75-184.46l80.46-125.76,43.1-67.15c28.55-44.49,59.17-86.06,95.2-124.87,21.82-23.5,45.18-42.73,72.23-59.83,10.2-6.45,24.07-9.910,26.86-5.52.98,1.54.43,6.87-.96,8.19l-20.06,19.04c-42.95,40.77-56.87,133.73-64.89,194.24-13.48,101.63-20.52,174.07-54.23,274.09l-21.47,51.7c8.36-10.61,13.51-21.9,19.69-33.84l51.67-99.73c65.78-126.96,146.02-279.89,246.38-380.27C1020.42,47.09,1089.86-3.69,1158.06.21c45.95,2.63,76.1,34.98,64.42,53.68-.79,1.27-4.48-1.51-5.15-2.87-23.83-48.49-90.1-31.28-134.6-7.82-76.27,40.22-147.03,121.92-196.57,192.71-31.12,44.46-60.1,88.34-85.94,136.16l-87.53,161.94c-28.59,52.89-57.95,103.2-96.27,149.45-3.91,4.72-11.970,7.65-16.95,3.55-2.58-2.12-1.11-10.21.85-13.37,13.31-21.51,22.51-43.52,28.49-68.01,4.49-18.41,9.14-36.13,11.64-55.26l25.81-197.71c7.96-60.95,22.64-119.22,46.7-175.27,10.91-25.41,23.8-46.15,41.19-68.01-10.34,6.3-17.12,14.32-24.96,23.06-29.15,33.98-53.58,70.1-74.86,109.72l-59.71,111.15c-26.49,49.32-50.97,97.75-81.2,144.85-48.590,75.71-104.120,139.22-181.42,186.41-75.98,46.38-177.49,68.15-259.12,27.77C8.05,680.29-13.24,610.27,7.86,541.49c31.15-101.49,130.82-161.72,235.92-153.17,17.3,1.41,33.8,6.81,48.95,13.7,39.87,18.16,60.67,57.96,54.21,100.85Z"/>
             <path d="M415.51,1087.4c-17.13-1.83-41.2-7.27-39.03-16.21.51-2.1,5.63-3.6,8-2.75,45.27,16.33,91.38,12.13,133.14-10.76,38.7-21.21,71.68-48.63,100.05-82.88,36.89-44.54,66.39-92.38,94.9-142.76l76.69-135.52c14.52-25.65,31.25-47.68,49.03-71.03,26.55-34.86,56.22-65.55,92.32-90.39l31.37-16.79c2.26-1.21,8.74,1.6,9.49,3.65-59.82,38.66-98.38,113.29-129.56,175.91l-61.43,123.37c-23.28,46.76-51.3,89.49-84.01,130.09-36.79,45.67-80.4,83.11-132.74,109.15-46.63,23.2-96.5,32.430-148.23,26.91Z"/>
@@ -40,14 +31,11 @@
           </g>
         </defs>
         <use href="#mono" fill="url(#gold)"/>
-        <use href="#mono" fill="url(#shine)" style="mix-blend-mode:soft-light"/>
       </svg>
+      <div class="sheen" aria-hidden="true"></div>
     </div>
     <p class="hashtag">#MeenToBeWithMi</p>
   </main>
-
-  <div class="leak" aria-hidden="true"></div>
-  <div class="flicker" aria-hidden="true"></div>
 
   <header class="bar top"><span class="studio">Mimeen Pictures&ensp;·&ensp;Presents</span></header>
   <footer class="bar bottom">
@@ -58,13 +46,9 @@
     </div>
   </footer>
 
-  <div class="grain" aria-hidden="true"></div>
   <div class="hint">Click or press <b>F</b> for full screen&ensp;·&ensp;<b>←</b> <b>→</b> change film&ensp;·&ensp;<b>Space</b> hold</div>
   <div class="debug" hidden></div>
 
-  <script src="js/shapes.js?v=8"></script>
-  <script src="js/heroes.js?v=8"></script>
-  <script src="js/scenes.js?v=8"></script>
-  <script src="js/engine.js?v=8"></script>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

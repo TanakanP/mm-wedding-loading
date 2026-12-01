@@ -1,15 +1,19 @@
 /* ------------------------------------------------------------------
-   engine.js — particle/VFX engine, scene scheduler, screen effects.
+   engine2d.js — the 2D layer: scene scheduler, captions, controls, and
+   the Canvas-2D VFX (particles + the per-film heroes). It draws into an
+   OFFSCREEN canvas that the GPU compositor (gpu/compositor.js) uploads
+   every frame and finishes with bloom, grain, vignette and light leaks.
    Keys:  F / click  full screen      → / N  next film     ← / P  previous
           Space  hold current film     C  caption on/off    L  letterbox on/off
    URL:   ?movie=<id or number>  ?dur=25  ?min=20&max=30  ?caption=0
           ?letterbox=0  ?scale=1.35  ?density=1  ?debug
 ------------------------------------------------------------------- */
-(function () {
-  'use strict';
-  const SHAPES = window.SHAPES, SCENES = window.SCENES, U = window.ShapeUtil;
+import { SHAPES, ShapeUtil as U } from './shapes.js';
+import { SCENES } from './scenes.js';
+import { HEROES } from './heroes.js';
+
   const qs = new URLSearchParams(location.search);
-  const cfg = {
+  export const cfg = {
     durMin: +(qs.get('min') || 20), durMax: +(qs.get('max') || 30),
     caption: qs.get('caption') !== '0', letterbox: qs.get('letterbox') !== '0',
     start: qs.get('movie'), debug: qs.has('debug'),
@@ -28,15 +32,18 @@
 
   /* ---------- DOM ---------- */
   const $ = s => document.querySelector(s);
-  const cv = $('#stage'), ctx = cv.getContext('2d');
-  const body = document.body, centerEl = $('.center'), leakEl = $('.leak');
+  export const cv = document.createElement('canvas'); // offscreen: the GPU compositor shows it
+  const ctx = cv.getContext('2d', { alpha: false });
+  const body = document.body, centerEl = $('.center');
   const capEl = $('.caption'), capTitle = $('.caption .title'), capMeta = $('.caption .meta');
   const topBar = $('.bar.top'), dbg = $('.debug');
 
-  let W = 0, H = 0, DPR = 1, K = 1, BAR = 0, RS = 1, T = 0;
+  let W = 0, H = 0, DPR = 1, K = 1, BAR = 0, RS = 1, T = 0, renderScale = 1;
+  /* resolution of the 2D layer: device pixels, capped (bloom hides the rest), times the adaptive scale */
+  export function setRenderScale(s) { if (Math.abs(s - renderScale) > 1e-3) { renderScale = s; resize(); } }
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5, 2560 / Math.max(1, W)) * renderScale;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     K = Math.min(W / 1920, H / 1080);
     BAR = cfg.letterbox ? topBar.offsetHeight : 0; // offsetHeight ignores the slide-in transform
@@ -951,7 +958,6 @@
     burst: (x, y, o) => burst(x, y, o, cur && cur.tag),
     glitch(sec) { centerEl.classList.add('glitch'); clearTimeout(glitchT); glitchT = setTimeout(() => centerEl.classList.remove('glitch'), sec * 1000); },
   };
-  const HEROES = window.HEROES || {};
 
   function makeFx(entry, sc) {
     const [name, opts] = Array.isArray(entry) ? entry : [entry, {}];
@@ -1004,16 +1010,20 @@
     if (dir < 0 && history.length) { hpos = Math.max(0, hpos - 1); pendingIndex = history[hpos]; }
   }
 
-  function leak() {
-    leakEl.classList.remove('go'); void leakEl.offsetWidth;
-    leakEl.style.setProperty('--dir', sign()); leakEl.classList.add('go');
-  }
+  /* With the GPU compositor on, bloom provides the glow. Canvas shadowBlur on large strokes is the single most
+     expensive 2D operation (it made the Bifrost drop frames), so on the main layer it becomes a no-op.
+     Cached sprites keep their baked-in glow because they're drawn on their own canvases. */
+  export function useGpuGlow() { Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => 0, set: () => {} }); }
+
+  /* hooks the GPU side listens to */
+  export const hooks = { onCut: () => {} };
+  function leak() { hooks.onCut(sign()); }
 
   /* ---------- main loop ---------- */
-  let last = performance.now(), fpsT = 0, fpsN = 0, fps = 0;
-  function frame(now) {
-    let dt = (now - last) / 1000; last = now;
-    if (dt > 0.1) dt = 0.1; // tab was hidden / hiccup
+  let fpsT = 0, fpsN = 0, fps = 0;
+  export const stats = { extra: '' };
+  /* advance and draw one frame; dt is already clamped by the main loop */
+  export function frame(dt) {
     T += dt;
 
     // scheduling
@@ -1078,19 +1088,23 @@
 
     if (cfg.debug) {
       fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
-      dbg.textContent = `${fps} fps · ${parts.length} particles · ${cur ? cur.sc.id + ' ' + cur.t.toFixed(1) + '/' + cur.dur.toFixed(1) + 's' : 'gap'}${paused ? ' · HOLD' : ''}`;
+      dbg.textContent = `${fps} fps · ${parts.length} particles · ${cur ? cur.sc.id + ' ' + cur.t.toFixed(1) + '/' + cur.dur.toFixed(1) + 's' : 'gap'}${paused ? ' · HOLD' : ''}${stats.extra}`;
     }
-    requestAnimationFrame(frame);
   }
 
-  /* ---------- film grain texture ---------- */
-  (function grain() {
-    const c = document.createElement('canvas'); c.width = c.height = 220;
-    const g = c.getContext('2d'), img = g.createImageData(220, 220);
-    for (let i = 0; i < img.data.length; i += 4) { const v = (Math.random() * 255) | 0; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
-    g.putImageData(img, 0, 0);
-    document.documentElement.style.setProperty('--noise', `url(${c.toDataURL()})`);
-  })();
+  /* Run every film's effect once, off-screen, so caches (sprites, pre-rendered art)
+     are built during loading instead of stuttering the first time a film plays. */
+  export function warmup() {
+    const saved = parts.length;
+    for (const sc of SCENES) {
+      const fx = (sc.fx || []).map(e => makeFx(e, sc));
+      for (const f of fx) { f.fa = 0.002; for (let i = 0; i < 3; i++) { f.update(1 / 60); f.draw(); } }
+      for (const L of sc.layers || []) for (let i = 0; i < 2; i++) spawn(L, null, null, true);
+    }
+    for (let i = parts.length - 1; i >= saved; i--) { const p = parts[i]; if (p.L) p.L._n--; parts.splice(i, 1); }
+    centerEl.classList.remove('glitch'); clearTimeout(glitchT);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#0a0609'; ctx.fillRect(0, 0, cv.width, cv.height);
+  }
 
   /* ---------- controls ---------- */
   let wake = null;
@@ -1125,5 +1139,4 @@
   if (!cfg.letterbox) body.classList.add('nobars');
   if (cfg.debug) { dbg.hidden = false; window.__engine = { parts, disintegrate, burst }; }
   resize(); showUI(); keepAwake();
-  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-})();
+

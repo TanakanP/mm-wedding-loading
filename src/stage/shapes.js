@@ -3,8 +3,6 @@
    Each shape draws into a box centred on (0,0); art lives roughly in
    −50…50 units (the sprite canvas is −64…64 so glows have room).
 ------------------------------------------------------------------- */
-(function (global) {
-  'use strict';
   const TAU = Math.PI * 2;
   const R = (a, b) => a + Math.random() * (b - a);
 
@@ -896,6 +894,5 @@
     return `rgb(${f(r)},${f(g)},${f(b)})`;
   }
 
-  global.SHAPES = D;
-  global.ShapeUtil = { hexToRgb, hexA, shade };
-})(window);
+  export const SHAPES = D;
+  export const ShapeUtil = { hexToRgb, hexA, shade };
