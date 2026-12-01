@@ -48,6 +48,7 @@ function trackQuality(dt) {
 window.addEventListener('resize', applyQuality);
 // a film change can cost a frame or two (new art); don't let that lower the quality
 stage.hooks.onCut = dir => { gpu.cut(dir); Q.cool = Math.max(Q.cool, 1.5); };
+stage.hooks.onScene = sc => gpu.setMood(sc.mood); // each film's colour grade
 
 /* ---------- boot: warm everything up, then fade the show in ---------- */
 applyQuality();

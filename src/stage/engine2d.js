@@ -1004,6 +1004,7 @@ import { HEROES } from './heroes.js';
     // some drifting layers (clouds, ships) start already spread across the screen
     sc.layers.forEach(L => { for (let k = 0; k < (L.prefill || 0); k++) { const p = spawn(L, cur.tag); if (p) { p.x = R(0.05, 0.95) * W; p.pre = true; p.age = -R(0, 1.5); } } });
     tintT.splice(0, 3, ...U.hexToRgb(sc.tint));
+    hooks.onScene(sc);
     capTitle.textContent = sc.title;
     capMeta.textContent = `Reel ${String(i + 1).padStart(2, '0')} / ${SCENES.length}  ·  ${sc.year}`;
     leak();
@@ -1027,7 +1028,7 @@ import { HEROES } from './heroes.js';
   export function useGpuGlow() { Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => 0, set: () => {} }); }
 
   /* hooks the GPU side listens to */
-  export const hooks = { onCut: () => {} };
+  export const hooks = { onCut: () => {}, onScene: () => {} };
   function leak() { hooks.onCut(sign()); }
 
   /* ---------- main loop ---------- */

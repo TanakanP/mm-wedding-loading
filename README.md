@@ -77,8 +77,22 @@ Add these to the address, e.g. `/?movie=coco&dur=25`:
   - D&D: a dragon-fire torrent
 
   Every film keeps its 2D version as the no-WebGL fallback.
+- **Mood per film:** each film in `scenes.js` has a `mood`, its colour grade on the GPU. A grade sets
+  exposure, saturation, contrast, lifted blacks, split-toned shadows and highlights, bloom, grain and
+  vignette, and the screen eases into the new grade at every film change. Examples: John Wick's neon
+  teal and magenta, Sinners' sepia with heavy grain, Edge of Tomorrow's cold, desaturated war look,
+  Barbie's pastel high-key.
+- **Atmosphere layers:** small GPU layers a film can add next to its big effect:
+  - `motes`: dust and fireflies
+  - `neonRain`: rain streaks
+  - `bokehCity`: out-of-focus city lights
+  - `ash`: ash and embers
+  - `stars`: a twinkling sky
+  - `glints`: star sparkles
+  - `candles`: Hogwarts' floating candles
+  - `petalsFall`: drifting blossoms
 - `src/styles.css` + `index.html`: logo, hashtag, letterbox and captions as HTML on top. Their
   animations only change opacity or transform, so they never trigger a repaint.
 
-Roadmap: carry on with the GPU upgrades for the light-based films (fusion sun, AllSpark arcs,
-Pikachu lightning, storm sea, Hail Mary sun, Wishing Star, chi dragon, hyperspace).
+Every film now has a grade, and the light-based films (fusion sun, AllSpark, Pikachu, storm sea, Hail
+Mary sun, Wishing Star, chi dragon, hyperspace) render their light, arcs and streaks on the GPU.

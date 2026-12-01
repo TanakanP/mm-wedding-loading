@@ -72,6 +72,8 @@
     c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); c.globalAlpha = 1;
   }
   const sideOf = o => o.side || (Math.random() < 0.5 ? -1 : 1);
+  /* fixed-rate emitter: how many to emit this frame for `rate` per second (frame-rate independent) */
+  const every = (o, key, rate, dt) => { o[key] = (o[key] || 0) + rate * dt; const n = o[key] | 0; o[key] -= n; return n; };
   const sideX = (g, s, k = 0.31) => g.cx + s * g.W * k;
   function inLogo(A, x, y, pad = 1) { const z = A.logo(), dx = (x - z.x) / (z.rx * pad), dy = (y - z.y) / (z.ry * pad); return dx * dx + dy * dy < 1; }
   function shape(A, spec, px) { return A.sprite(spec, px); }
@@ -559,7 +561,12 @@
         for (const a of arcs) a.age += dt; arcs = arcs.filter(a => a.age < 0.13);
         if (!this.ending && Math.random() < dt * 14) {
           const ang = R(0, TAU), l = R(0.12, 0.34) * g.ch, sx0 = x + Math.cos(ang) * r0, sy0 = y + Math.sin(ang) * r0;
-          arcs.push({ b: bolt(sx0, sy0, x + Math.cos(ang) * (r0 + l), y + Math.sin(ang) * (r0 + l), 1, 0.25), age: 0 });
+          if (A.gpu) A.gpu.bolt(sx0, sy0, x + Math.cos(ang) * (r0 + l), y + Math.sin(ang) * (r0 + l), { color: '#9fd4ff', width: 22 * K, life: 0.13, forks: 1, rough: 0.25 });
+          else arcs.push({ b: bolt(sx0, sy0, x + Math.cos(ang) * (r0 + l), y + Math.sin(ang) * (r0 + l), 1, 0.25), age: 0 });
+        }
+        if (A.gpu) { // a white-hot core that really glows, and plasma spitting off it
+          for (let i = every(this, 'core', 30, dt); i-- > 0;) A.gpu.emit('glow', { x, y, life: 0.3, size: r0 * R(5, 7), color: pick(['#fff2c8', '#ffd59a']), intensity: 0.7 * this.fa });
+          for (let i = every(this, 'pl', 26, dt); i-- > 0;) { const a = R(0, TAU), v = R(80, 260) * K; A.gpu.emit('spark', { x: x + Math.cos(a) * r0, y: y + Math.sin(a) * r0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.5, life: R(0.3, 0.8), size: R(2, 3.5) * K, color: pick(['#ffb04a', '#ffe08a', '#9fd4ff']), intensity: 3 * this.fa }); }
         }
       },
       draw() {
@@ -947,8 +954,11 @@
         if (!burstDone && ph > 3.1) { burstDone = true; A.burst(x, y - S * 0.2, { c: ['#ffffff', '#ffe14d', '#ff5a5a'], n: [30, 44], g: 200, speed: [200, 520], dir: -Math.PI / 2, spread: 1.3 }); }
         for (const a of arcs) a.age += dt; arcs = arcs.filter(a => a.age < 0.12);
         if (ph > 3.1 && ph < 5.6 && Math.random() < dt * 16) {
-          const a = R(-Math.PI, 0), l = R(0.25, 0.55) * g.ch; arcs.push({ b: bolt(x, y - S * 0.2, x + Math.cos(a) * l, y - S * 0.2 + Math.sin(a) * l, 1, 0.3), age: 0 });
+          const a = R(-Math.PI, 0), l = R(0.25, 0.55) * g.ch;
+          if (A.gpu) A.gpu.bolt(x, y - S * 0.2, x + Math.cos(a) * l, y - S * 0.2 + Math.sin(a) * l, { color: '#ffe14d', width: 26 * K, life: 0.14, forks: 2, rough: 0.3, intensity: 1.6 });
+          else arcs.push({ b: bolt(x, y - S * 0.2, x + Math.cos(a) * l, y - S * 0.2 + Math.sin(a) * l, 1, 0.3), age: 0 });
         }
+        if (A.gpu && ph > 3.1 && ph < 5.6) for (let i = every(this, 'beam', 40, dt); i-- > 0;) A.gpu.emit('glow', { x: x + R(-0.6, 0.6) * S, y: y - S * 0.3, vy: -R(250, 500) * K, life: R(0.6, 1.1), size: S * R(0.4, 0.8), color: pick(['#ffffff', '#ffe14d', '#ff9a9a']), intensity: 0.9 * this.fa });
       },
       draw() {
         const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * 0.16, x = sideX(g, s, 0.3), ground = g.bot - g.ch * 0.12, y = ground - S, ph = t % 7.5;
@@ -1054,7 +1064,10 @@
           cm.age += dt; const u = cm.age / cm.dur;
           const x = lerp(cm.x0, cm.x1, u), y = lerp(cm.y0, cm.y1, u) - Math.sin(u * Math.PI) * g.ch * 0.1;
           cm.hist.push([x, y]); if (cm.hist.length > 80) cm.hist.shift();
-          if (Math.random() < dt * 40) dust.push({ x: x + R(-10, 10) * K, y: y + R(-10, 10) * K, vy: R(10, 40) * K, vx: R(-15, 15) * K, age: 0, life: R(1.5, 3), ph: R(0, TAU) });
+          if (A.gpu) {
+            for (let i = every(this, 'head', 40, dt); i-- > 0;) A.gpu.emit('glow', { x, y, life: 0.25, size: g.ch * R(0.12, 0.18), color: '#ffe6a8', intensity: 1.1 * this.fa });
+            for (let i = every(this, 'wake', 90, dt); i-- > 0;) A.gpu.emit('spark', { x: x + R(-12, 12) * K, y: y + R(-12, 12) * K, vx: R(-30, 30) * K, vy: R(10, 50) * K, gy: 30 * K, drag: 0.6, turb: 20 * K, life: R(1.2, 2.6), size: R(1.5, 3) * K, color: pick(['#ffd36b', '#fff1c2', '#ffb070']), intensity: 2.6 * this.fa });
+          } else if (Math.random() < dt * 40) dust.push({ x: x + R(-10, 10) * K, y: y + R(-10, 10) * K, vy: R(10, 40) * K, vx: R(-15, 15) * K, age: 0, life: R(1.5, 3), ph: R(0, TAU) });
           if (u >= 1) { cm = null; next = R(1.2, 2.5); }
         }
         for (let i = dust.length - 1; i >= 0; i--) { const p = dust[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.age > p.life) dust.splice(i, 1); }
@@ -1235,10 +1248,13 @@
           c.globalCompositeOperation = 'source-over';
         }
         c.globalAlpha = 1;
-        if (!this.ending && Math.random() < 0.35) {
+        const fdt = Math.min(0.1, A.T - (this.lastT ?? A.T)); this.lastT = A.T; // this effect spawns from draw(): use real frame time
+        for (let n = this.ending ? 0 : every(this, 'arc', 21, fdt); n-- > 0;) {
           const [vx, vy] = proj(P[(Math.random() * 8) | 0]), a = Math.atan2(vy - cy, vx - cx) + R(-0.7, 0.7), l = S * R(0.8, 2.2);
-          arcs.push({ b: bolt(vx, vy, vx + Math.cos(a) * l, vy + Math.sin(a) * l, 1, 0.3), age: 0 });
+          if (A.gpu) A.gpu.bolt(vx, vy, vx + Math.cos(a) * l, vy + Math.sin(a) * l, { color: '#7fd8ff', width: 18 * K, life: 0.14, forks: 1, rough: 0.3 });
+          else arcs.push({ b: bolt(vx, vy, vx + Math.cos(a) * l, vy + Math.sin(a) * l, 1, 0.3), age: 0 });
         }
+        if (A.gpu) for (let i = every(this, 'core', 14, fdt); i-- > 0;) A.gpu.emit('glow', { x: cx, y: cy, life: 0.4, size: S * R(3, 4.5), color: '#5fbfff', intensity: 0.22 * f });
         c.globalCompositeOperation = 'lighter';
         for (const a of arcs) a.b.forEach((pts, i) => drawBolt(c, pts, '#7fd8ff', i ? 1.2 : 2.2, K, (1 - a.age / 0.14) * f));
         c.globalCompositeOperation = 'source-over';
@@ -1323,7 +1339,9 @@
       update(dt) {
         t += dt; flash = Math.max(0, flash - dt * 2.2); const g = G(A);
         if (bolt1) { bolt1.age += dt; if (bolt1.age > 0.35) bolt1 = null; }
-        if (!this.ending && (next -= dt) <= 0) { next = R(5, 8); flash = 1; const bx = R(0.06, 0.3) * g.W * (Math.random() < 0.5 ? 1 : -1) + (Math.random() < 0.5 ? 0 : g.W); bolt1 = { age: 0, b: bolt(clamp(bx, 20, g.W - 20), g.top, clamp(bx, 20, g.W - 20) + R(-60, 60), g.top + g.ch * 0.74, 2, 0.18) }; }
+        if (!this.ending && (next -= dt) <= 0) { next = R(5, 8); flash = 1; const bx = R(0.06, 0.3) * g.W * (Math.random() < 0.5 ? 1 : -1) + (Math.random() < 0.5 ? 0 : g.W); const bx2 = clamp(bx, 20, g.W - 20);
+          if (A.gpu) { bolt1 = { age: 0, b: [] }; A.gpu.bolt(bx2, g.top - 10, bx2 + R(-60, 60), g.top + g.ch * 0.74, { color: '#cfe6ff', width: 44 * g.K, life: 0.5, forks: 3, rough: 0.18, intensity: 1.6 }); }
+          else bolt1 = { age: 0, b: bolt(bx2, g.top, bx2 + R(-60, 60), g.top + g.ch * 0.74, 2, 0.18) }; }
       },
       draw() {
         const g = G(A), c = pen(A), f = this.fa, K = g.K, mx = g.W * 0.8, my = g.top + g.ch * 0.2;
@@ -1373,7 +1391,17 @@
     const cells = Array.from({ length: 46 }, () => { const a = R(0, TAU), d = Math.sqrt(Math.random()) * 0.9; return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: R(0.08, 0.18), lt: Math.random() < 0.5, ph: R(0, TAU) }; });
     const motes = Array.from({ length: 46 }, () => ({ u: Math.random(), sp: R(0.03, 0.08), off: R(-1, 1), ph: R(0, TAU) }));
     return {
-      update(dt) { t += dt; for (const m of motes) m.u = (m.u + m.sp * dt) % 1; },
+      update(dt) {
+        t += dt; for (const m of motes) m.u = (m.u + m.sp * dt) % 1;
+        if (!A.gpu) return;
+        const g = G(A), K = g.K, Rs = g.ch * 0.16, x = sideX(g, s, 0.3), y = g.top + g.ch * 0.42;
+        const px = g.cx - s * g.W * 0.42, py = g.top + g.ch * 0.14, x0 = x - s * Rs * 0.9, y0 = y - Rs * 0.3, qx = g.cx - s * g.W * 0.05, qy = g.top - g.ch * 0.05;
+        for (let i = every(this, 'sun', 24, dt); i-- > 0;) A.gpu.emit('glow', { x, y, life: 0.35, size: Rs * R(3.2, 4.2), color: pick(['#ffd59a', '#ffb04a']), intensity: 0.55 * this.fa });
+        if (every(this, 'ast', 20, dt)) for (const m of motes) { // Astrophage: infrared specks riding the line
+          const u = m.u, bx = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * qx + u * u * px, by = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * qy + u * u * py;
+          A.gpu.emit('glow', { x: bx + m.off * 5 * K, y: by, life: 0.14, size: R(10, 16) * K, color: '#ff4a6a', intensity: 1.6 * Math.sin(Math.PI * u) * this.fa });
+        }
+      },
       draw() {
         const g = G(A), c = pen(A, 'lighter'), f = this.fa, K = g.K, Rs = g.ch * 0.16, x = sideX(g, s, 0.3), y = g.top + g.ch * 0.42;
         const px = g.cx - s * g.W * 0.42, py = g.top + g.ch * 0.14;
@@ -1770,7 +1798,10 @@
   def('hyperspace', A => {
     let t = 0; const streaks = Array.from({ length: 90 }, () => ({ a: R(0, TAU), r: R(0.1, 1), v: R(0.15, 0.4), c: pick(['#ffffff', '#ffb3dc', '#9fe4ff', '#d6b6ff']) }));
     return {
-      update(dt) { t += dt; for (const s of streaks) { s.r += s.v * dt * (0.3 + s.r * 2.2); if (s.r > 1.3) { s.r = R(0.25, 0.35); s.a = R(0, TAU); } } },
+      update(dt) {
+        t += dt; for (const s of streaks) { s.r += s.v * dt * (0.3 + s.r * 2.2); if (s.r > 1.3) { s.r = R(0.25, 0.35); s.a = R(0, TAU); } }
+        if (A.gpu) { const g = G(A), K = g.K; for (let i = every(this, 'warp', 140, dt); i-- > 0;) { const a = R(0, TAU), r0 = g.ch * R(0.32, 0.45), v = R(500, 1300) * K; A.gpu.emit('spark', { x: g.cx + Math.cos(a) * r0, y: g.cy + Math.sin(a) * r0 * 0.85, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.85, life: R(0.6, 1.2), size: R(1.5, 3) * K, color: pick(['#ffffff', '#ffb3dc', '#9fe4ff', '#d6b6ff']), intensity: 2.4 * this.fa }); } }
+      },
       draw() {
         const g = G(A), c = pen(A, 'lighter'), f = this.fa, K = g.K, x = g.cx, y = g.cy, M = Math.max(g.W, g.ch) * 0.62, rot = t * 0.5;
         const arms = ['#ff5fa2', '#1fd5f9', '#8a5bff', '#ffb03a'];
@@ -1803,7 +1834,10 @@
     return {
       update(dt) {
         t += dt; const g = G(A), K = g.K, [hx, hy] = path2(g, t * 0.55);
-        if (Math.random() < dt * 30) motes.push({ x: hx + R(-20, 20) * K, y: hy + R(-20, 20) * K, vx: R(-20, 20) * K, vy: R(-30, 10) * K, age: 0, life: R(1, 2.2) });
+        if (A.gpu) {
+          if (every(this, 'body', 30, dt)) for (let k = 0; k <= 62; k += 3) { const [bx, by] = path2(g, t * 0.55 - k * 0.05), w = g.ch * 0.045 * (1 - Math.pow(k / 62, 1.5) * 0.8); A.gpu.emit('glow', { x: bx, y: by, life: 0.1, size: w * 3.2, color: '#ffc04a', intensity: 0.7 * this.fa }); }
+          for (let i = every(this, 'chi', 50, dt); i-- > 0;) A.gpu.emit('spark', { x: hx + R(-20, 20) * K, y: hy + R(-20, 20) * K, vx: R(-40, 40) * K, vy: R(-60, 10) * K, drag: 0.8, turb: 25 * K, life: R(0.8, 1.8), size: R(1.5, 3) * K, color: pick(['#ffe6a8', '#ffc04a']), intensity: 2.6 * this.fa });
+        } else if (Math.random() < dt * 30) motes.push({ x: hx + R(-20, 20) * K, y: hy + R(-20, 20) * K, vx: R(-20, 20) * K, vy: R(-30, 10) * K, age: 0, life: R(1, 2.2) });
         for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.age += dt; m.x += m.vx * dt; m.y += m.vy * dt; if (m.age > m.life) motes.splice(i, 1); }
       },
       draw() {
@@ -1924,6 +1958,169 @@
         c.restore();
         c.lineWidth = Rl * 0.09; c.strokeStyle = lin(c, lx - Rl, ly - Rl, lx + Rl, ly + Rl, ['#fff0b0', '#c9a24a', '#7a5410', '#e8c25a']); c.beginPath(); c.arc(lx, ly, Rl, 0, TAU); c.stroke();
         c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* =================================================================
+     ATMOSPHERE — small GPU layers a film adds next to its big effect
+     (fx: [['door'], ['motes', {…}]]). They fade with the reel and do
+     nothing in the 2D fallback unless noted.
+     ================================================================= */
+  const AREA = (g, a) => [g.W * a[0], g.top + g.ch * a[1], g.W * a[2], g.top + g.ch * a[3]];
+  const noop = { update() {}, draw() {} };
+
+  /* drifting dust / pollen / fireflies (twinkle) */
+  def('motes', (A, o) => {
+    if (!A.gpu) return noop;
+    const cols = o.colors || ['#ffe2b0'], area = o.area || [0, 0, 1, 1], sz = o.size || [5, 10];
+    return {
+      update(dt) {
+        if (this.ending) return;
+        const g = G(A), K = g.K, [x0, y0, x1, y1] = AREA(g, area);
+        for (let i = every(this, 'm', o.rate ?? 4, dt); i-- > 0;) {
+          const x = R(x0, x1), y = R(y0, y1);
+          if (inLogo(A, x, y, 0.85)) continue;
+          const life = o.twinkle ? R(0.8, 2) : R(3, 6);
+          A.gpu.emit('glow', { x, y, vx: R(-8, 8) * K, vy: -(o.rise ?? 8) * K * R(0.3, 1.2), turb: 14 * K, life, size: R(sz[0], sz[1]) * K * 3, color: pick(cols), intensity: (o.intensity ?? 1.1) * this.fa });
+        }
+      },
+      draw() {},
+    };
+  });
+
+  /* rain streaks lit by the scene (neon city, storm at sea) with splashes */
+  def('neonRain', (A, o) => {
+    if (!A.gpu) return noop;
+    const cols = o.colors || ['#bcd0dc'], slant = o.slant ?? -0.12;
+    return {
+      update(dt) {
+        if (this.ending) return;
+        const g = G(A), K = g.K;
+        for (let i = every(this, 'r', o.rate ?? 160, dt); i-- > 0;) {
+          const v = R(1500, 2100) * K, x = R(-0.05, 1.15) * g.W, life = (g.ch * R(0.7, 1.05)) / v;
+          A.gpu.emit('spark', { x, y: g.top - 20, vx: v * slant, vy: v, life, size: R(0.8, 1.4) * K, color: pick(cols), intensity: (o.intensity ?? 0.9) * this.fa });
+        }
+        for (let i = every(this, 's', (o.rate ?? 160) * 0.15, dt); i-- > 0;) A.gpu.emit('glow', { x: R(0, 1) * g.W, y: g.bot - R(0, 0.04) * g.ch, life: R(0.12, 0.25), size: R(8, 16) * K, color: pick(cols), intensity: 0.8 * this.fa });
+      },
+      draw() {},
+    };
+  });
+
+  /* out-of-focus city / festival lights */
+  def('bokehCity', (A, o) => {
+    if (!A.gpu) return noop;
+    const cols = o.colors || ['#ffd59a', '#ff9ac8', '#9fd4ff'];
+    return {
+      update(dt) {
+        if (this.ending) return;
+        const g = G(A), K = g.K;
+        for (let i = every(this, 'b', o.rate ?? 2.2, dt); i-- > 0;) {
+          const x = R(0, 1) * g.W, y = g.top + R(0.05, 0.95) * g.ch;
+          if (inLogo(A, x, y, 1.05)) continue;
+          A.gpu.emit('glow', { x, y, vx: R(-6, 6) * K, vy: R(-4, 4) * K, life: R(5, 9), size: g.ch * R(0.06, 0.16), color: pick(cols), intensity: (o.intensity ?? 0.55) * this.fa });
+        }
+      },
+      draw() {},
+    };
+  });
+
+  /* falling ash with a few glowing embers (battlefields, the snap's dust) */
+  def('ash', (A, o) => {
+    if (!A.gpu) return noop;
+    return {
+      update(dt) {
+        if (this.ending) return;
+        const g = G(A), K = g.K;
+        for (let i = every(this, 'a', o.rate ?? 8, dt); i-- > 0;) {
+          const ember = Math.random() < (o.embers ?? 0.3), x = R(-0.05, 1.05) * g.W, y = g.top + R(-0.05, 0.4) * g.ch;
+          if (ember) A.gpu.emit('spark', { x, y, vx: R(-30, 30) * K, vy: R(20, 60) * K, turb: 30 * K, drag: 0.2, life: R(4, 7), size: R(1.5, 3) * K, color: pick(['#ff8a3a', '#ffb04a']), intensity: 2.2 * this.fa });
+          else A.gpu.emit('smoke', { x, y, vx: R(-25, 25) * K, vy: R(25, 70) * K, turb: 35 * K, drag: 0.1, life: R(5, 8), size0: R(4, 9) * K, size1: R(4, 9) * K, color: o.color || '#8a8478', intensity: 0.9 * this.fa });
+        }
+      },
+      draw() {},
+    };
+  });
+
+  /* twinkling stars across the sky */
+  def('stars', (A, o) => {
+    if (!A.gpu) return noop;
+    return {
+      update(dt) {
+        if (this.ending) return;
+        const g = G(A), K = g.K;
+        for (let i = every(this, 's', o.rate ?? 14, dt); i-- > 0;) {
+          const x = R(0, 1) * g.W, y = g.top + R(0, o.depth ?? 0.75) * g.ch;
+          if (inLogo(A, x, y, 1)) continue;
+          A.gpu.emit('glow', { x, y, life: R(1.5, 4), size: R(6, 14) * K, color: pick(o.colors || ['#ffffff', '#cfe6ff', '#ffe6c0']), intensity: R(0.8, 1.6) * this.fa });
+        }
+      },
+      draw() {},
+    };
+  });
+
+  /* quick star-shaped glints (sequins, sparkle, light on water) */
+  def('glints', (A, o) => {
+    if (!A.gpu) return noop;
+    const area = o.area || [0, 0, 1, 1];
+    return {
+      update(dt) {
+        if (this.ending) return;
+        const g = G(A), K = g.K, [x0, y0, x1, y1] = AREA(g, area);
+        for (let i = every(this, 'g', o.rate ?? 5, dt); i-- > 0;) {
+          const x = R(x0, x1), y = R(y0, y1), c = pick(o.colors || ['#ffffff']);
+          if (inLogo(A, x, y, 0.95)) continue;
+          A.gpu.emit('glow', { x, y, life: R(0.35, 0.7), size: R(10, 22) * K, color: c, intensity: 2.2 * this.fa });
+          for (const a of [0, Math.PI / 2]) A.gpu.emit('spark', { x, y, vx: Math.cos(a) * 0.01, vy: Math.sin(a) * 0.01, life: R(0.35, 0.6), size: R(14, 26) * K, color: c, intensity: 2.4 * this.fa });
+        }
+      },
+      draw() {},
+    };
+  });
+
+  /* Harry Potter: the Great Hall's floating candles */
+  def('candles', A => {
+    let t = 0, flames = null;
+    const cs = Array.from({ length: 11 }, (_, i) => ({ u: (i + 0.5) / 11 + R(-0.025, 0.025), v: R(0.05, 0.26), ph: R(0, TAU), h: R(0.8, 1.2) }));
+    const pos = (g, c) => [c.u * g.W, g.top + c.v * g.ch + Math.sin(t * 0.7 + c.ph) * g.ch * 0.012];
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K;
+        if (!A.gpu) return;
+        if (!flames) flames = cs.map(() => A.gpu.flame({ palette: 'fire', speed: 1.6, shape: 1.3, intensity: 1.3 }));
+        cs.forEach((c, i) => { const [x, y] = pos(g, c), hh = g.ch * 0.07 * c.h; flames[i].set({ x, y: y - hh / 2, w: 14 * K, h: 34 * K, alpha: this.fa * (inLogo(A, x, y, 1.05) ? 0 : 1) }); });
+        for (let i = every(this, 'g', 20, dt); i-- > 0;) { const c = pick(cs), [x, y] = pos(g, c); if (!inLogo(A, x, y, 1.05)) A.gpu.emit('glow', { x, y: y - g.ch * 0.07 * c.h / 2 - 10 * K, life: 0.4, size: 60 * K, color: '#ffc46a', intensity: 0.45 * this.fa }); }
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, K = g.K;
+        for (const cd of cs) {
+          const [x, y] = pos(g, cd), hh = g.ch * 0.07 * cd.h, w = 8 * K;
+          if (inLogo(A, x, y, 1.05)) continue;
+          c.globalAlpha = f;
+          c.fillStyle = lin(c, x - w, 0, x + w, 0, ['#b8a88a', '#f4ead2', '#d8c8a8']); c.fillRect(x - w / 2, y - hh / 2, w, hh);
+          c.fillStyle = '#f8f0dc'; c.beginPath(); c.ellipse(x, y - hh / 2, w / 2, 2 * K, 0, 0, TAU); c.fill();
+          c.fillStyle = 'rgba(248,240,220,0.9)'; c.fillRect(x - w / 2, y - hh / 2, 2.5 * K, hh * 0.35);
+          if (!A.gpu) { c.globalCompositeOperation = 'lighter'; glow(c, x, y - hh / 2 - 8 * K, 22 * K, '#ffc46a', 0.8 * f); c.globalCompositeOperation = 'source-over'; }
+        }
+        c.globalAlpha = 1;
+      },
+      dispose() { flames?.forEach(fl => fl.remove()); flames = null; },
+    };
+  });
+
+  /* drifting blossom petals (Kung Fu Panda's peach tree) — 2D sprites, works without WebGL too */
+  def('petalsFall', (A, o) => {
+    const ps = []; let acc = 0;
+    return {
+      update(dt) {
+        const g = G(A), K = g.K;
+        acc += dt * (o.rate ?? 2);
+        while (acc >= 1 && !this.ending) { acc--; ps.push({ x: R(-0.05, 1.05) * g.W, y: g.top - 20, vx: R(10, 40) * K, vy: R(30, 60) * K, rot: R(0, TAU), vr: R(-2, 2), ph: R(0, TAU), s: R(14, 24) * K, c: pick(o.colors || ['#f9b7c9', '#ffd1dc']) }); }
+        for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.x += (p.vx + Math.sin(p.y * 0.01 + p.ph) * 30 * K) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.y > g.bot + 30) ps.splice(i, 1); }
+      },
+      draw() {
+        const c = pen(A), f = this.fa;
+        for (const p of ps) blit(c, A.sprite({ s: 'blossom', c: p.c }, 64), p.x, p.y, p.s, p.rot, Math.cos(p.y * 0.02 + p.ph), f);
       },
     };
   });
