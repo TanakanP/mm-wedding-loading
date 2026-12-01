@@ -4220,7 +4220,7 @@
         const boot = art('boot', S * 1.1, S * 1.2, c => paintBoot(c, S * 0.35, S * 0.6, S), ft), hat = art('hat', S * 1.2, S * 0.7, c => paintHat(c, S * 0.6, S * 0.5, S)), badge = art('badge', S * 0.9, S * 0.9, c => paintSheriff(c, S * 0.45, S * 0.45, S * 0.38), ft);
         const bx = sideX(g, s, 0.28), by = g.bot - S * 0.55;
         c.globalAlpha = f; contact(c, bx, g.bot - S * 0.02, S * 0.4, S * 0.05, 0.4);
-        c.save(); c.translate(bx - S * 0.12, by); c.rotate(0.2 + Math.sin(t * 0.8) * 0.03); c.globalAlpha = f; // never mirrored: the name must read c.drawImage(boot, -S * 0.35, -S * 0.6, S * 1.1, S * 1.2); c.restore();
+        c.save(); c.translate(bx - S * 0.12, by); c.rotate(0.2 + Math.sin(t * 0.8) * 0.03); c.globalAlpha = f; c.drawImage(boot, -S * 0.35, -S * 0.6, S * 1.1, S * 1.2); c.restore(); // never mirrored: the name must read
         put(c, hat, bx - s * S * 0.25, g.top + g.ch * 0.24 + Math.sin(t * 1.1) * g.ch * 0.01, S * 1.2, S * 0.7, -s * 0.15 + Math.sin(t * 0.9) * 0.05, 1, 1, f);
         const sx = sideX(g, -s, 0.3), sy = g.cy + Math.sin(t * 1.2) * g.ch * 0.02, tilt = Math.cos(t * 0.9) * 0.3;
         put(c, badge, sx, sy, S * 0.9, S * 0.9, tilt * 0.3, Math.cos(Math.sin(t * 0.6) * 0.5), 1, f);
