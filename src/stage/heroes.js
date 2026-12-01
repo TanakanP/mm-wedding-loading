@@ -81,8 +81,23 @@
   }
 
   /* Volumetric fire: many soft additive puffs that cool white → colour → dark as they rise */
+  /* With WebGL, Fire / Smoke / Sparks keep the same interface but emit GPU particles (motion solved on
+     the GPU, HDR so they bloom). `draw(c, fa)` only records the scene fade for the next emissions. */
+  const tintOf = pal => pal[Math.min(pal.length - 1, Math.floor(pal.length * 0.6))];
+  function GpuFire(A, pal, o) {
+    let fa = 0; const color = tintOf(pal);
+    return {
+      ps: [], o,
+      add(x, y, vx, vy, s, life) {
+        const K = A.K;
+        A.gpu.emit('fire', { x, y, vx, vy, gy: -o.buoy * K, drag: o.drag, turb: o.turb * K * 0.5, life, size0: s, size1: s * (1 + o.grow), color, intensity: 1.6 * o.alpha * fa });
+      },
+      update() {}, draw(c, f) { fa = f; }, clear() { A.gpu.clear(); },
+    };
+  }
   function Fire(A, pal, opt) {
     const o = Object.assign({ buoy: 300, turb: 70, drag: 0.7, grow: 1.3, alpha: 0.85, max: 800 }, opt);
+    if (A.gpu) return GpuFire(A, pal, o);
     const imgs = [], ps = [];
     const img = i => imgs[i] || (imgs[i] = A.sprite({ s: 'glow', c: pal[i] }, 128));
     return {
@@ -115,6 +130,7 @@
   /* Smoke: soft grey puffs, normal blending */
   function Smoke(A, col, opt) {
     const o = Object.assign({ buoy: 40, drag: 0.6, grow: 2.2, alpha: 0.35, max: 200 }, opt), ps = [];
+    if (A.gpu) { let fa = 0; return { add(x, y, vx, vy, s, life) { A.gpu.emit('smoke', { x, y, vx, vy, gy: -o.buoy * A.K, drag: o.drag, life, size0: s, size1: s * (1 + o.grow), color: col, intensity: o.alpha * 1.4 * fa }); }, update() {}, draw(c, f) { fa = f; }, clear() { A.gpu.clear(); } }; }
     let im = null;
     return {
       add(x, y, vx, vy, s, life) { if (ps.length < o.max) ps.push({ x, y, vx, vy, s, life, age: 0, rot: R(0, TAU) }); },
@@ -141,6 +157,7 @@
   /* Sparks: short glowing streaks with gravity */
   function Sparks(A) {
     const ps = [];
+    if (A.gpu) { let fa = 0; return { ps, add(x, y, vx, vy, life, col, w = 2, g = 500, drag = 1) { A.gpu.emit('spark', { x, y, vx, vy, gy: g * A.K, drag, life, size: w * A.K * 1.3, color: col, intensity: 3 * fa }); }, update() {}, draw(c, f) { fa = f; }, clear() {} }; }
     return {
       ps,
       add(x, y, vx, vy, life, col, w = 2, g = 500, drag = 1) { if (ps.length < 400) ps.push({ x, y, vx, vy, life, age: 0, col, w, g, drag }); },
@@ -258,11 +275,19 @@
     const blue = Fire(A, ['#ffffff', '#d4ecff', '#79b0ff', '#2f62ff', '#16248a'], { buoy: 620, turb: 110, grow: 0.7, alpha: 0.75, max: 700 });
     const red = Fire(A, ['#ffffff', '#ffe7a0', '#ff8a3a', '#ff3018', '#5a0808'], { buoy: 700, turb: 120, grow: 0.9, alpha: 0.85, max: 400 });
     const names = [];
-    let img = null;
+    let img = null, flames = null, eAcc = 0;
     return {
       update(dt) {
         t += dt; const g = G(A), K = g.K, S = g.ch * 0.36, x = sideX(g, s, 0.3), rimY = g.bot - g.ch * 0.05 - S;
-        acc += dt * (flare > 0 ? 120 : 230);
+        if (A.gpu) { // volumetric blue fire, a red flame that takes over on each flare, and rising blue embers
+          if (!flames) flames = [A.gpu.flame({ palette: 'blue', speed: 1.15, shape: 0.7 }), A.gpu.flame({ palette: 'red', speed: 1.35 })];
+          const fr = clamp(flare / 0.6, 0, 1);
+          flames[0].set({ x, y: rimY + 0.02 * S, w: 0.82 * S, h: 1.4 * S, alpha: this.fa * (1 - 0.5 * fr) });
+          flames[1].set({ x, y: rimY + 0.02 * S, w: 0.95 * S, h: 1.85 * S, alpha: this.fa * fr });
+          eAcc += dt * 18;
+          while (eAcc >= 1 && !this.ending) { eAcc--; A.gpu.emit('spark', { x: x + R(-0.2, 0.2) * S, y: rimY - R(0.2, 0.9) * S, vx: R(-30, 30) * K, vy: -R(120, 240) * K, gy: -40 * K, drag: 0.4, turb: 30 * K, life: R(1.2, 2.4), size: R(2, 3.5) * K, color: '#7fb0ff', intensity: 3 }); }
+        }
+        acc += dt * (A.gpu ? (flare > 0 ? 20 : 45) : flare > 0 ? 120 : 230);
         while (acc >= 1) { acc--; const sp = (R(-1, 1) + R(-1, 1)) / 2; blue.add(x + sp * 0.27 * S, rimY, R(-25, 25) * K, -R(40, 150) * K, R(0.08, 0.14) * S, R(0.45, 1.1)); }
         if (flare > 0) {
           flare -= dt;
@@ -276,6 +301,7 @@
         for (const n of names) { n.age += dt; n.vy += 640 * K * dt; n.vx *= 1 - 0.3 * dt; n.x += n.vx * dt; n.y += n.vy * dt; n.rot += n.vr * dt; }
         while (names.length && names[0].age > 4) names.shift();
       },
+      dispose() { flames?.forEach(fl => fl.remove()); flames = null; },
       draw() {
         const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * 0.36, x = sideX(g, s, 0.3), yb = g.bot - g.ch * 0.05, rimY = yb - S;
         const fl = 0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 7.3);
@@ -472,6 +498,7 @@
         if (!ev && !this.ending && (next -= dt) <= 0) {
           const dir = Math.random() < 0.5 ? 1 : -1;
           ev = { age: 0, dir, x0: dir > 0 ? g.W * 0.06 : g.W * 0.94, ys: [g.bot - g.ch * 0.13, g.bot - g.ch * 0.045], pts: [], last: 0, arcs: [] };
+          A.gpu?.emit('glow', { x: ev.x0, y: (ev.ys[0] + ev.ys[1]) / 2, life: 0.7, size: g.ch * 0.9, color: '#bfe6ff', intensity: 2.5 });
         }
         if (ev) {
           ev.age += dt;
@@ -487,7 +514,8 @@
           }
           if (ev.age < 0.5 && Math.random() < 0.6) {
             const cx = ev.x0, cy = (ev.ys[0] + ev.ys[1]) / 2, a = R(0, TAU), l = R(60, 170) * K;
-            ev.arcs.push({ pts: boltPts(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, 0.3, 5), age: 0 });
+            if (A.gpu) A.gpu.bolt(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, { color: '#9fd4ff', width: 18 * K, life: 0.14, forks: 1, rough: 0.3 });
+            else ev.arcs.push({ pts: boltPts(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, 0.3, 5), age: 0 });
           }
           for (const a of ev.arcs) a.age += dt; ev.arcs = ev.arcs.filter(a => a.age < 0.12);
           if (ev.age > 5) { ev = null; next = R(1.5, 3); }
@@ -704,6 +732,15 @@
           acc--; const a = R(0, TAU), v = R(160, 420) * K;
           sp.add(g.cx + Math.cos(a) * r, g.cy + Math.sin(a) * r, -Math.sin(a) * v + Math.cos(a) * 40 * K, Math.cos(a) * v + Math.sin(a) * 40 * K, R(0.25, 0.75), pick(['#ffb03a', '#ffd36b', '#ff8a1a', '#fff2c8']), R(1.5, 3), 520, 1.3);
         }
+        if (A.gpu && open > 0.02) { // the rim itself: fast tangential streaks that crackle round the ring, plus HDR glow
+          this.arc = (this.arc || 0) + dt * 900 * open;
+          while (this.arc >= 1) {
+            this.arc--; const a = R(0, TAU), v = R(500, 1100) * K, rr = r * R(0.97, 1.03);
+            A.gpu.emit('spark', { x: g.cx + Math.cos(a) * rr, y: g.cy + Math.sin(a) * rr, vx: -Math.sin(a) * v, vy: Math.cos(a) * v, drag: 3, life: R(0.08, 0.2), size: R(2, 4) * K, color: pick(['#ffb03a', '#ffd36b', '#fff2c8']), intensity: 3.5 * this.fa });
+          }
+          this.halo = (this.halo || 0) + dt * 50 * open;
+          while (this.halo >= 1) { this.halo--; const a = R(0, TAU); A.gpu.emit('glow', { x: g.cx + Math.cos(a) * r, y: g.cy + Math.sin(a) * r, life: R(0.3, 0.6), size: g.ch * R(0.06, 0.12), color: '#ff9a3a', intensity: 0.9 * this.fa }); }
+        }
         sp.update(dt);
       },
       draw() {
@@ -713,7 +750,7 @@
         c.fillStyle = rad(c, x, y, r * 0.8, r * 1.3, ['rgba(255,140,40,0)', `rgba(255,150,50,${0.3 * open})`, 'rgba(255,110,30,0)']);
         c.beginPath(); c.arc(x, y, r * 1.3, 0, TAU); c.fill();
         c.fillStyle = rad(c, x, y, 0, r, ['rgba(255,190,120,0)', [0.85, 'rgba(255,190,120,0)'], `rgba(255,190,120,${0.08 * open})`]); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-        for (const [n, dirn, rr, wmax] of [[170, 1, 1, 4], [90, -1, 0.94, 2.2]]) {
+        for (const [n, dirn, rr, wmax] of A.gpu ? [[110, 1, 1, 3.5], [50, -1, 0.94, 2]] : [[170, 1, 1, 4], [90, -1, 0.94, 2.2]]) {
           for (let i = 0; i < n; i++) {
             const a = dirn * rot + (i / n) * TAU + R(-0.03, 0.03), len = R(0.04, 0.2), rad2 = r * rr * R(0.965, 1.035);
             c.globalAlpha = R(0.35, 1) * open; c.strokeStyle = pick(['#fff2c8', '#ffd36b', '#ffb03a', '#ff8a1a']);
@@ -1057,15 +1094,22 @@
         if (strike) { strike.age += dt; if (strike.age > 0.45) strike = null; }
         if (!strike && !this.ending && (next -= dt) <= 0) {
           next = R(2.4, 3.8);
-          strike = { age: 0, b: bolt(q.x + R(-0.15, 0.15) * g.W, g.top - 20 * K, q.x, q.tip, 3, 0.22) };
+          const sx0 = q.x + R(-0.15, 0.15) * g.W;
+          if (A.gpu) {
+            strike = { age: 0, b: [] };
+            A.gpu.bolt(sx0, g.top - 20 * K, q.x, q.tip, { color: '#d6b6ff', width: 50 * K, life: 0.5, forks: 3, rough: 0.22, intensity: 1.7 });
+            A.gpu.emit('glow', { x: q.x, y: q.tip, life: 0.6, size: g.ch * 0.45, color: '#e8d6ff', intensity: 3 });
+          } else strike = { age: 0, b: bolt(sx0, g.top - 20 * K, q.x, q.tip, 3, 0.22) };
           charge = 1; A.burst(q.x, q.tip, { c: ['#e8d6ff', '#ffffff', '#b07bff'], n: [24, 34], g: 200, speed: [150, 420] });
         }
         for (const a of crawl) a.age += dt; crawl = crawl.filter(a => a.age < 0.1);
         if (charge > 0.15 && Math.random() < dt * 30 * charge) {
           const v0 = R(0, 0.95), v1 = clamp(v0 + R(-0.15, 0.15), 0, 1), side = Math.random() < 0.5 ? -1 : 1;
           const y0 = lerp(q.tip, q.guard, v0), y1 = lerp(q.tip, q.guard, v1);
-          crawl.push({ pts: boltPts(q.x + side * q.bw * v0 * 0.6, y0, q.x + side * q.bw * (0.6 + R(0, 1.2)), y1, 0.4, 4), age: 0 });
+          if (A.gpu) A.gpu.bolt(q.x + side * q.bw * v0 * 0.6, y0, q.x + side * q.bw * (0.6 + R(0, 1.2)), y1, { color: '#d6b6ff', width: 12 * K, life: 0.12, forks: 0, rough: 0.4 });
+          else crawl.push({ pts: boltPts(q.x + side * q.bw * v0 * 0.6, y0, q.x + side * q.bw * (0.6 + R(0, 1.2)), y1, 0.4, 4), age: 0 });
         }
+        if (A.gpu && charge > 0.05) for (let i = 0; i < 2; i++) A.gpu.emit('glow', { x: q.x + R(-0.3, 0.3) * q.bw, y: lerp(q.tip, q.guard, Math.random()), life: 0.15, size: q.bw * R(2.5, 4), color: '#cfa8ff', intensity: 1.2 * charge * this.fa });
       },
       draw() {
         const g = G(A), c = pen(A), f = this.fa, K = g.K, q = geom(g), { x, tip, guard, bw } = q, ch = charge;
@@ -1110,7 +1154,8 @@
      ================================================================= */
   def('dragonFire', A => {
     let t = 0, jet = null, next = 1;
-    const fire = Fire(A, ['#ffffff', '#fff1a8', '#ffb04a', '#ff5a1a', '#7a1a08', '#2a0a04'], { buoy: 110, turb: 140, drag: 0.85, grow: 3.4, alpha: 0.8, max: 900 });
+    const fire = Fire(A, ['#ffffff', '#fff1a8', '#ffb04a', '#ff5a1a', '#7a1a08', '#2a0a04'], { buoy: 110, turb: 140, drag: 0.85, grow: 3.4, alpha: A.gpu ? 1.15 : 0.8, max: 900 });
+    const big = A.gpu ? 1.8 : 1; // GPU puffs are softer-edged, so the jet needs bigger ones to read as a torrent
     return {
       update(dt) {
         t += dt; const g = G(A), K = g.K;
@@ -1121,7 +1166,8 @@
             const sx = jet.sd < 0 ? -0.04 * g.W : 1.04 * g.W, sy = g.top + g.ch * 0.1, sweep = lerp(0.2, -0.1, sm(0, jet.dur, jet.age));
             const base = (jet.sd < 0 ? 0 : Math.PI) + (jet.sd < 0 ? sweep : -sweep);
             jet.acc += dt * 280;
-            while (jet.acc >= 1) { jet.acc--; const a = base + R(-0.07, 0.07), v = R(780, 1050) * K; fire.add(sx, sy + R(-8, 8) * K, Math.cos(a) * v, Math.sin(a) * v, g.ch * R(0.025, 0.045), R(0.9, 1.5)); }
+            while (jet.acc >= 1) { jet.acc--; const a = base + R(-0.07, 0.07), v = R(780, 1050) * K; fire.add(sx, sy + R(-8, 8) * K, Math.cos(a) * v, Math.sin(a) * v, g.ch * R(0.025, 0.045) * big, R(0.9, 1.5));
+              if (A.gpu && Math.random() < 0.25) A.gpu.emit('spark', { x: sx, y: sy, vx: Math.cos(a + R(-0.15, 0.15)) * v * 1.1, vy: Math.sin(a + R(-0.15, 0.15)) * v * 1.1, gy: 260 * K, drag: 0.9, life: R(0.8, 1.6), size: R(2.5, 4) * K, color: pick(['#ffb04a', '#ffd36b']), intensity: 3 }); }
           }
           if (jet.age > jet.dur + 1.5) { jet = null; next = R(2, 3.5); }
         }
@@ -1611,7 +1657,25 @@
     return {
       update(dt) {
         t += dt; const g = G(A);
-        if (b) { b.age += dt; if (!b.hit && b.age > 0.16) { b.hit = true; A.burst(g.cx, b.y, { c: cols, n: [36, 50], g: 260, drag: 1.6, speed: [180, 520], dir: -Math.PI / 2, spread: 1.4, size: [5, 10] }); } if (b.age > 5.5) b = null; }
+        if (b) {
+          b.age += dt;
+          if (!b.hit && b.age > 0.16) {
+            b.hit = true; A.burst(g.cx, b.y, { c: cols, n: [36, 50], g: 260, drag: 1.6, speed: [180, 520], dir: -Math.PI / 2, spread: 1.4, size: [5, 10] });
+            A.gpu?.emit('glow', { x: g.cx, y: b.y, life: 0.7, size: g.ch * 0.6, color: '#ffffff', intensity: 1.2 });
+          }
+          const beam = sm(0, 0.12, b.age) * (1 - sm(2.6, 3.6, b.age));
+          if (A.gpu && beam > 0.05) { // rainbow energy pouring down the beam, sparks swirling at its foot
+            const K = g.K, w = g.ch * 0.12 * (0.7 + 0.3 * beam);
+            b.acc = (b.acc || 0) + dt * 90 * beam;
+            while (b.acc >= 1) {
+              b.acc--; const u = R(-0.8, 0.8);
+              A.gpu.emit('glow', { x: g.cx + u * w, y: g.top + R(0, 0.3) * g.ch, vy: R(900, 1500) * K, life: R(0.35, 0.6), size: w * R(0.3, 0.5), color: cols[Math.min(cols.length - 1, Math.floor(((u + 0.8) / 1.6) * cols.length))], intensity: 1.0 * beam * this.fa });
+            }
+            b.sw = (b.sw || 0) + dt * 70 * beam;
+            while (b.sw >= 1) { b.sw--; const a = R(0, TAU), v = R(200, 420) * K; A.gpu.emit('spark', { x: g.cx + Math.cos(a) * g.W * 0.06, y: b.y + Math.sin(a) * g.ch * 0.02, vx: -Math.sin(a) * v, vy: -R(40, 160) * K, gy: 120 * K, drag: 1.2, life: R(0.4, 0.9), size: R(2, 3.5) * K, color: pick(cols), intensity: 3 * this.fa }); }
+          }
+          if (b.age > 5.5) b = null;
+        }
         if (!b && !this.ending && (next -= dt) <= 0) { b = { age: 0, y: g.bot - g.ch * 0.06, hit: false }; next = R(1, 2); }
       },
       draw() {
@@ -1620,14 +1684,15 @@
         const beam = sm(0, 0.12, b.age) * (1 - sm(2.6, 3.6, b.age)), w = g.ch * 0.12 * (0.7 + 0.3 * beam), reach = g.top + (b.y - g.top) * sm(0, 0.16, b.age);
         if (beam > 0) {
           const gr = c.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, 'rgba(0,0,0,0)');
-          cols.forEach((cc, i) => gr.addColorStop(0.1 + (i / (cols.length - 1)) * 0.8, rgba(cc, 0.6 * beam * f))); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          const bk = A.gpu ? 0.6 : 1; // with GPU bloom the beam glows by itself; drawn full-strength it floods the frame
+          cols.forEach((cc, i) => gr.addColorStop(0.1 + (i / (cols.length - 1)) * 0.8, rgba(cc, 0.6 * bk * beam * f))); gr.addColorStop(1, 'rgba(0,0,0,0)');
           c.fillStyle = gr; c.fillRect(x - w, g.top, w * 2, reach - g.top);
-          c.fillStyle = lin(c, x - w * 0.25, 0, x + w * 0.25, 0, ['rgba(255,255,255,0)', `rgba(255,255,255,${0.95 * beam * f})`, 'rgba(255,255,255,0)']); c.fillRect(x - w * 0.25, g.top, w * 0.5, reach - g.top);
+          c.fillStyle = lin(c, x - w * 0.25, 0, x + w * 0.25, 0, ['rgba(255,255,255,0)', `rgba(255,255,255,${0.95 * bk * beam * f})`, 'rgba(255,255,255,0)']); c.fillRect(x - w * 0.25, g.top, w * 0.5, reach - g.top);
           for (let i = 0; i < 14; i++) { // energy streaking down the beam
             const yy = g.top + ((t * 900 * K + i * 137) % (reach - g.top + 1)), xx = x + Math.sin(i * 7.1) * w * 0.7;
             c.fillStyle = `rgba(255,255,255,${0.5 * beam * f})`; c.fillRect(xx, yy, 2 * K, g.ch * 0.06);
           }
-          glow(c, x, b.y, g.ch * 0.5, '#ffffff', 0.35 * beam * f);
+          glow(c, x, b.y, g.ch * 0.5, '#ffffff', 0.35 * bk * beam * f);
           c.globalAlpha = sm(0, 0.05, b.age) * (1 - sm(0.05, 0.4, b.age)) * 0.3 * f; c.fillStyle = '#ffffff'; c.fillRect(0, 0, g.W, g.H); c.globalAlpha = 1;
         }
         const rune = sm(0.12, 0.4, b.age) * (1 - sm(3.5, 5.5, b.age));

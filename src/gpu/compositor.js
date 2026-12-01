@@ -74,7 +74,8 @@ export function createCompositor(source) {
   // quad at the back, GPU effects (fire, sparks, lightning…) are drawn over it in HDR
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(0, 1, 0, 1, -10, 10);
-  const material = new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, depthWrite: false });
+  // DoubleSide: the quad is flipped (scale.y < 0) for the y-down camera, which reverses its winding
+  const material = new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
   quad.frustumCulled = false; quad.renderOrder = -1;
   scene.add(quad);

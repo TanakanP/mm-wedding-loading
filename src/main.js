@@ -22,7 +22,7 @@ import { startLab } from './lab.js';
 
 const gpu = createCompositor(stage.cv);
 if (gpu.gpu) { stage.useGpuGlow(); stage.setGpu(gpu.fx); }
-if (stage.cfg.debug) window.__gpu = gpu; // inspect from the console
+if (stage.cfg.debug) { window.__gpu = gpu; window.__stage = stage; } // inspect from the console
 const lab = gpu.gpu && new URLSearchParams(location.search).has('lab') ? startLab(gpu.fx) : null;
 
 /* ---------- adaptive quality ---------- */

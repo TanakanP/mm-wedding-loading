@@ -951,13 +951,22 @@ import { HEROES } from './heroes.js';
 
   /* toolkit handed to the big per-film effects in heroes.js */
   let glitchT = null, gpuFx = null;
+  /* spark burst on the GPU: streaks with gravity and drag, in HDR so they bloom */
+  function gpuBurst(x, y, o) {
+    const cols = o.c || ['#ffd36b'], n = Math.round(R(o.n?.[0] ?? 18, o.n?.[1] ?? 30)), sz = o.size || [6, 13];
+    for (let i = 0; i < n; i++) {
+      const a = o.dir != null ? o.dir + R(-(o.spread ?? 0.6), o.spread ?? 0.6) : R(0, TAU), v = R(o.speed?.[0] ?? 150, o.speed?.[1] ?? 420) * K;
+      gpuFx.emit('spark', { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: (o.g ?? 300) * K, drag: o.drag ?? 1.6, life: R(o.life?.[0] ?? 0.6, o.life?.[1] ?? 1.3), size: R(sz[0], sz[1]) * 0.45 * K, color: pick(cols), intensity: 3.2 });
+      if (i % 4 === 0) gpuFx.emit('glow', { x, y, vx: Math.cos(a) * v * 0.3, vy: Math.sin(a) * v * 0.3, drag: 2, life: R(0.3, 0.6), size: R(30, 60) * K, color: pick(cols), intensity: 0.8 });
+    }
+  }
   export function setGpu(fx) { gpuFx = fx; }
   const API = {
     ctx, R, pick, clamp, smooth, sign, TAU, U, sprite,
     get W() { return W; }, get H() { return H; }, get BAR() { return BAR; }, get K() { return K; }, get DPR() { return DPR; }, get T() { return T; },
     logo: logoZone,
     get gpu() { return gpuFx; }, // GPU effects toolkit (null in the 2D fallback)
-    burst: (x, y, o) => burst(x, y, o, cur && cur.tag),
+    burst: (x, y, o) => (gpuFx ? gpuBurst(x, y, o) : burst(x, y, o, cur && cur.tag)),
     glitch(sec) { centerEl.classList.add('glitch'); clearTimeout(glitchT); glitchT = setTimeout(() => centerEl.classList.remove('glitch'), sec * 1000); },
   };
 

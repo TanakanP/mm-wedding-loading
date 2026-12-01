@@ -65,11 +65,20 @@ Add these to the address, e.g. `/?movie=coco&dur=25`:
   - **lightning**: HDR ribbons with branches and flicker
 
   All of them use the same CSS-pixel coordinates as the 2D layer, and output HDR light so the bloom
-  makes it glow. Sinners' bonfires are the first effect built on it; every film keeps its 2D version
-  as the no-WebGL fallback.
+  makes it glow. The shared fire, smoke, spark and burst helpers in `heroes.js` emit GPU particles
+  automatically when WebGL is on, so every film using them is GPU-powered. Films with hand-built GPU
+  effects:
+  - Sinners: layered volumetric bonfires
+  - Goblet of Fire: volumetric blue flame plus a red flare
+  - Back to the Future: GPU arcs and an HDR flash
+  - Masters of the Universe: GPU lightning and a charged blade
+  - Endgame: a crackling portal rim
+  - Thor: rainbow energy in the Bifrost
+  - D&D: a dragon-fire torrent
+
+  Every film keeps its 2D version as the no-WebGL fallback.
 - `src/styles.css` + `index.html`: logo, hashtag, letterbox and captions as HTML on top. Their
   animations only change opacity or transform, so they never trigger a repaint.
 
-Roadmap: phase 3 ports the remaining film effects onto the GPU toolkit, starting with the fire,
-lightning and spark-heavy ones (Goblet of Fire, Back to the Future, D&D, Edge of Tomorrow, Masters of
-the Universe, Endgame's portal, Thor).
+Roadmap: carry on with the GPU upgrades for the light-based films (fusion sun, AllSpark arcs,
+Pikachu lightning, storm sea, Hail Mary sun, Wishing Star, chi dragon, hyperspace).

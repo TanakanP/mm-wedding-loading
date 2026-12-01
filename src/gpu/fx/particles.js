@@ -19,7 +19,7 @@ import { NOISE, RAMP } from './glsl.js';
 const VERT = /* glsl */ `
 attribute vec4 aStart;  // x, y, birth time, life
 attribute vec4 aVel;    // vx, vy, size at birth, size at death
-attribute vec4 aPhys;   // gx, gy, drag, seed (0..1)
+attribute vec4 aPhys;   // gx, gy, drag, turbulence px/s (whole part) + seed (fraction)
 attribute vec4 aTint;   // r, g, b (linear), intensity
 uniform float uTime;
 uniform float uStretch;
@@ -36,8 +36,8 @@ void main() {
   vec2 g = aPhys.xy;
   vec2 pos = aStart.xy + aVel.xy * (1.0 - e) / k + g * (t / k - (1.0 - e) / (k * k));
   vec2 vel = aVel.xy * e + g * (1.0 - e) / k;
-  float s = aPhys.w * 6.2831853;
-  pos += uTurb * t * vec2(sin(t * 1.7 + s) + 0.5 * sin(t * 3.3 + s * 2.0), 0.6 * cos(t * 1.3 + s * 1.5));
+  float seed = fract(aPhys.w), s = seed * 6.2831853;
+  pos += (uTurb + floor(aPhys.w)) * t * vec2(sin(t * 1.7 + s) + 0.5 * sin(t * 3.3 + s * 2.0), 0.6 * cos(t * 1.3 + s * 1.5));
   float size = mix(aVel.z, aVel.w, age);
   vec2 q = position.xy;
 #ifdef STRETCH
@@ -45,10 +45,10 @@ void main() {
   vec2 dir = sp > 0.001 ? vel / sp : vec2(1.0, 0.0);
   vec2 off = dir * q.x * (size + sp * uStretch) + vec2(-dir.y, dir.x) * q.y * size;
 #else
-  float a = s + t * (aPhys.w - 0.5) * 1.5;
+  float a = s + t * (seed - 0.5) * 1.5;
   vec2 off = mat2(cos(a), sin(a), -sin(a), cos(a)) * q * size;
 #endif
-  vUv = q + 0.5; vAge = age; vSeed = aPhys.w; vTint = aTint;
+  vUv = q + 0.5; vAge = age; vSeed = seed; vTint = aTint;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos + off, 0.0, 1.0);
 }`;
 
@@ -114,13 +114,13 @@ export class ParticleSystem {
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = s.order;
   }
-  /* o: x, y, vx, vy, life, size | size0/size1, gx, gy, drag, color (THREE.Color), intensity */
+  /* o: x, y, vx, vy, life, size | size0/size1, gx, gy, drag, turb (px/s wobble), color (THREE.Color), intensity */
   emit(o, time) {
     const i = this.next, j = i * 4; this.next = (i + 1) % this.cap;
     const s0 = o.size0 ?? o.size ?? 10, s1 = o.size1 ?? s0;
     this.aStart.array.set([o.x, o.y, time + (o.delay || 0), o.life ?? 1], j);
     this.aVel.array.set([o.vx || 0, o.vy || 0, s0, s1], j);
-    this.aPhys.array.set([o.gx || 0, o.gy || 0, o.drag || 0, o.seed ?? Math.random()], j);
+    this.aPhys.array.set([o.gx || 0, o.gy || 0, o.drag || 0, Math.floor(Math.max(0, o.turb || 0)) + (o.seed ?? Math.random()) * 0.999], j);
     const c = o.color;
     this.aTint.array.set([c.r, c.g, c.b, o.intensity ?? 1], j);
     if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i;
