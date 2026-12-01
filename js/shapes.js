@@ -86,6 +86,23 @@
       const col = o.c || '#ffd98a';
       B(c); circ(c, 0, 0, 46); F(c, RG(c, 0, 0, 46, '#ffffff', col, hexA(col, 0.35), hexA(col, 0)));
     },
+    /* light particle: hot core + wide coloured halo (for additive VFX) */
+    glow(c, o) {
+      const col = o.c || '#ffb04a';
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 60);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.06, shade(col, 0.5)); g.addColorStop(0.18, col);
+      g.addColorStop(0.45, hexA(col, 0.38)); g.addColorStop(0.72, hexA(col, 0.1)); g.addColorStop(1, hexA(col, 0));
+      B(c); circ(c, 0, 0, 60); F(c, g);
+    },
+    bokeh(c, o) {
+      const col = o.c || '#ffd59a';
+      B(c); circ(c, 0, 0, 46); F(c, hexA(col, 0.32));
+      B(c); circ(c, 0, 0, 44); S(c, hexA(col, 0.6), 3);
+      B(c); circ(c, 0, 0, 46); F(c, RG(c, -12, -12, 52, 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0)'));
+    },
+    confetti(c, o) {
+      B(c); rr(c, -14, -26, 28, 52, 3); F(c, o.c || '#ff5fa2'); gloss(c, -6, -14, 40, 0.3);
+    },
     sparkle(c, o) {
       const col = o.c || '#ffe7a8';
       B(c); starP(c, 4, 50, 7); F(c, RG(c, 0, 0, 50, '#ffffff', col, hexA(col, 0.6)));
@@ -780,6 +797,87 @@
       B(c); circ(c, 40, -7, 2.5); F(c, '#fff');
     },
     woolTuft(c) { B(c); circ(c, -14, 4, 16); circ(c, 4, -8, 19); circ(c, 16, 6, 15); circ(c, 0, 10, 15); F(c, RG(c, -4, -8, 40, '#ffffff', '#efe8d8')); },
+
+    /* soft smoke puff (no hot core) */
+    puff(c, o) { const col = o.c || '#6a6a70'; B(c); circ(c, 0, 0, 60); F(c, RG(c, 0, 0, 60, hexA(col, 0.9), hexA(col, 0.55), hexA(col, 0))); },
+
+    /* Beauty and the Beast: the enchanted rose under its bell jar */
+    roseJar(c) {
+      noShadow(c, () => {
+        B(c); rr(c, -34, 40, 68, 10, 3); F(c, LG(c, 0, 40, 0, 50, '#8a5a2b', '#5a3417'));
+        B(c); rr(c, -28, 36, 56, 6, 2); F(c, '#c9a24a');
+        B(c); c.moveTo(0, 36); c.bezierCurveTo(-3, 22, 4, 6, 0, -6); S(c, '#2f7a3a', 2.6);
+        c.save(); c.translate(-7, 18); c.rotate(-0.9); c.scale(0.16, 0.2); B(c); leafP(c); F(c, '#2f7a3a'); c.restore();
+        c.save(); c.translate(6, 10); c.rotate(0.9); c.scale(0.16, 0.2); B(c); leafP(c); F(c, '#2f7a3a'); c.restore();
+      });
+      c.save(); c.translate(0, -14); c.scale(0.42, 0.42);
+      B(c); circ(c, 0, -2, 30); F(c, RG(c, -8, -12, 40, '#ff4a66', '#c4163a', '#7a0a20'));
+      B(c); c.arc(0, -2, 22, 0.2, 3.4); S(c, '#6d0a1c', 4); B(c); c.arc(2, -4, 14, 2.4, 5.8); S(c, '#6d0a1c', 4);
+      c.restore();
+      noShadow(c, () => { // glass dome
+        B(c); c.moveTo(-26, 37); c.lineTo(-26, -22); c.bezierCurveTo(-26, -58, 26, -58, 26, -22); c.lineTo(26, 37);
+        F(c, LG(c, -26, 0, 26, 0, 'rgba(200,230,255,0.16)', 'rgba(200,230,255,0.04)', 'rgba(200,230,255,0.12)'));
+        S(c, 'rgba(225,240,255,0.55)', 1.6);
+        B(c); c.moveTo(-18, 26); c.lineTo(-18, -22); c.bezierCurveTo(-18, -38, -10, -46, -4, -47); S(c, 'rgba(255,255,255,0.5)', 2.4);
+        B(c); circ(c, 0, -50, 3.5); F(c, 'rgba(225,240,255,0.7)');
+      });
+    },
+
+    /* Goblet of Fire: a charred slip of parchment with a name on it */
+    parchment(c) {
+      B(c); poly(c, [-34, -20, -10, -24, 14, -19, 34, -22, 31, -4, 35, 16, 12, 21, -14, 18, -35, 22, -31, 2]);
+      F(c, LG(c, 0, -24, 0, 22, '#f6e7c4', '#e7d2a0', '#d9bd82'));
+      S(c, '#6b3a16', 3);
+      B(c); c.moveTo(-22, -6); c.bezierCurveTo(-14, -12, -8, 0, 0, -6); c.bezierCurveTo(6, -10, 12, 0, 22, -7);
+      c.moveTo(-16, 7); c.bezierCurveTo(-8, 2, 2, 12, 16, 5); S(c, 'rgba(60,35,20,0.75)', 2.2);
+    },
+
+    /* Mr. & Mrs. Smith: shattered glass */
+    shard(c, o) {
+      const pts = o.k === 1 ? [-10, -44, 22, 8, -6, 40] : o.k === 2 ? [-26, -26, 30, -10, 8, 34, -14, 18] : [0, -46, 18, 30, -20, 24];
+      B(c); poly(c, pts); F(c, LG(c, -20, -40, 20, 40, 'rgba(235,250,255,0.75)', 'rgba(160,210,240,0.25)', 'rgba(235,250,255,0.6)'));
+      S(c, 'rgba(255,255,255,0.9)', 1.6);
+    },
+
+    /* Detective Pikachu: the deerstalker cap */
+    deerstalker(c) {
+      const base = '#8a6238', dark = '#5c3f22';
+      B(c); c.moveTo(-40, 14); c.quadraticCurveTo(-56, 20, -50, 30); c.quadraticCurveTo(-34, 26, -24, 18); c.closePath();
+      c.moveTo(40, 14); c.quadraticCurveTo(56, 20, 50, 30); c.quadraticCurveTo(34, 26, 24, 18); c.closePath(); F(c, dark);
+      B(c); c.moveTo(-42, 16); c.bezierCurveTo(-42, -40, 42, -40, 42, 16); c.quadraticCurveTo(0, 26, -42, 16); c.closePath();
+      F(c, RG(c, -10, -20, 60, '#b08655', base, dark));
+      c.save(); B(c); c.moveTo(-42, 16); c.bezierCurveTo(-42, -40, 42, -40, 42, 16); c.quadraticCurveTo(0, 26, -42, 16); c.clip();
+      B(c); for (let x = -40; x <= 40; x += 12) line(c, x, -30, x, 24); for (let y = -24; y <= 20; y += 12) line(c, -44, y, 44, y);
+      S(c, 'rgba(60,35,15,0.35)', 2); B(c); for (let x = -34; x <= 40; x += 12) line(c, x, -30, x, 24); S(c, 'rgba(230,190,120,0.25)', 1); c.restore();
+      B(c); ell(c, -14, 4, 12, 16, -0.4); ell(c, 14, 4, 12, 16, 0.4); F(c, 'rgba(70,45,20,0.45)');
+      B(c); circ(c, 0, -26, 5); F(c, dark);
+      B(c); c.moveTo(-6, -27); c.quadraticCurveTo(-18, -38, -14, -26); c.moveTo(6, -27); c.quadraticCurveTo(18, -38, 14, -26); S(c, dark, 3);
+    },
+
+    /* Transformers: glowing Cybertronian-style glyph */
+    glyph(c, o) {
+      const col = o.c || '#7fd8ff', k = o.k || 0;
+      const G = [
+        [[-24, -34, 24, -34], [0, -34, 0, 34], [-24, 0, 24, 18], [-24, 34, 12, 34]],
+        [[-26, -30, 0, -40, 26, -30], [-18, -12, 18, -12], [-26, 6, 0, 36, 26, 6], [0, -40, 0, 36]],
+        [[-28, -36, -28, 36, 28, 36], [-12, -20, 28, -20], [-12, -20, -12, 14], [10, 4, 28, 20]],
+        [[-24, -24, 24, -24, 24, 24, -24, 24, -24, -24], [-36, 0, 36, 0], [0, -38, 0, -24], [0, 24, 0, 38]],
+        [[-30, 30, 0, -36, 30, 30], [-16, 4, 16, 4], [-6, 30, 6, 30]],
+        [[-30, -20, -10, -36, 10, -20, 30, -36], [-30, 10, 30, 10], [-20, 10, -20, 34], [20, 10, 20, 34], [0, -20, 0, 22]],
+      ][k % 6];
+      B(c); for (const l of G) { c.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) c.lineTo(l[i], l[i + 1]); }
+      c.lineCap = 'square'; S(c, hexA(col, 0.45), 11); S(c, col, 5); S(c, '#ffffff', 1.6);
+    },
+
+    /* Transformers: the AllSpark cube */
+    allspark(c) {
+      const top = [0, -44, 38, -24, 0, -4, -38, -24], left = [-38, -24, 0, -4, 0, 44, -38, 24], right = [38, -24, 0, -4, 0, 44, 38, 24];
+      B(c); poly(c, left); F(c, '#5a6470'); B(c); poly(c, right); F(c, '#3d454f'); B(c); poly(c, top); F(c, '#8a96a3');
+      B(c); line(c, -30, -12, -8, 0); line(c, -19, -6, -19, 18); line(c, -30, 14, -8, 26); line(c, 8, 4, 30, -8); line(c, 19, -2, 19, 26); line(c, 10, 22, 30, 12);
+      line(c, -16, -24, 0, -32); line(c, 0, -16, 16, -24);
+      S(c, 'rgba(120,220,255,0.5)', 5); S(c, '#bff0ff', 1.8);
+      B(c); poly(c, top); poly(c, left); poly(c, right); S(c, 'rgba(20,24,30,0.7)', 2);
+    },
   };
 
   /* ---------- colour helpers ---------- */

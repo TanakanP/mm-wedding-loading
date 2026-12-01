@@ -27,13 +27,15 @@ Add these to the address, e.g. `index.html?movie=coco&dur=25`:
 
 - `movie=<id or number>`: start with a given film (`coco`, `super-mario`, or `24`)
 - `dur=25`: fixed seconds per film. `min=20&max=30` (the default) picks a random length between the two.
-- `scale=1.35`: size of the props. `density=1.6`: how many particles.
 - `caption=0`: no captions. `letterbox=0`: no bars.
 - `debug`: shows fps, particle count and the current scene.
 
 ## Files
 
-- `js/scenes.js`: one entry per film (props, motion, colour tint, effects). Edit this to tune a film.
+- `js/scenes.js`: one entry per film, naming the one big effect it plays.
+- `js/heroes.js`: the 34 big per-film effects (the blue door, the Goblet of Fire, Strange's portal, the
+  Bifrost, the marigold bridge…). Each is drawn live on the canvas, so there are no image files.
+  Side-placed effects pick left or right at random.
 - `js/shapes.js`: the hand-drawn vector props (mushroom, snitch, d20, sheep…).
 - `js/engine.js`: particle engine, effects (rain, lightning, web-zips, claw slashes, glitch…) and scheduler.
 - `css/style.css`: logo, hashtag, letterbox, film grain, light leaks.

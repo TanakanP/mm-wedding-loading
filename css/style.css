@@ -38,7 +38,7 @@ body.idle, body.idle * { cursor: none !important; }
 body.nobars .center { top: 0; bottom: 0; }
 .halo {
   position: absolute; left: 50%; top: 50%; width: 92vmin; height: 80vmin; transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgba(10, 5, 8, 0.72), rgba(10, 5, 8, 0.45) 55%, rgba(10, 5, 8, 0) 100%);
+  background: radial-gradient(closest-side, rgba(10, 5, 8, 0.55), rgba(10, 5, 8, 0.25) 55%, rgba(10, 5, 8, 0) 100%);
 }
 .flare {
   position: absolute; left: 50%; top: calc(50% - 3vmin); width: 120vw; height: 2px; transform: translate(-50%, -50%);
@@ -76,8 +76,9 @@ body.nobars .center { top: 0; bottom: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(1.6vmin); letter-spacing: 0.12em; } to { opacity: 1; transform: none; } }
 
 /* glitch moment (Edge of Tomorrow reel) */
-.center.glitch .mark { animation: jitter 0.12s steps(2) infinite; }
-.center.glitch .logo { filter: drop-shadow(4px 0 0 rgba(255, 40, 90, 0.75)) drop-shadow(-4px 0 0 rgba(40, 210, 255, 0.75)); }
+/* keep markIn first in the list so removing the glitch doesn't replay the logo's fade-in */
+.center.glitch .mark { animation: markIn 3.4s cubic-bezier(0.2, 0.7, 0.1, 1) both, jitter 0.12s steps(2) infinite; }
+.center.glitch .logo { animation: none; filter:drop-shadow(4px 0 0 rgba(255, 40, 90, 0.75)) drop-shadow(-4px 0 0 rgba(40, 210, 255, 0.75)); }
 .center.glitch .hashtag { text-shadow: 3px 0 rgba(255, 40, 90, 0.7), -3px 0 rgba(40, 210, 255, 0.7); }
 @keyframes jitter { 0% { transform: translate(-3px, 1px); } 50% { transform: translate(3px, -1px); } 100% { transform: translate(-1px, 0); } }
 
