@@ -2260,7 +2260,7 @@
     inner(c, near, 'rgba(190,200,190,0.35)', S * 0.04, S * 0.015, S * 0.02); inner(c, near, 'rgba(0,0,0,0.6)', S * 0.08, 0, -S * 0.04);
     c.fillStyle = '#0a0c0e'; c.beginPath(); c.ellipse(x - S * 0.47, y + S * 0.68, S * 0.06, S * 0.18, 0, 0, TAU); c.fill();
   }
-  def('dropship', A => {
+  def('dropship', (A, o) => {
     let t = 0, ship = null, next = 0.8, boom = null, resetIn = -1, flash = 0; const art = Art(A);
     const fire = Fire(A, ['#ffffff', '#ffe08a', '#ff9a2a', '#ff4a12', '#3a0e04'], { buoy: 200, turb: 90, grow: 1.6, alpha: 0.85, max: 900 });
     const smoke = Smoke(A, '#2e2a2c', { alpha: 0.4, buoy: 25, grow: 2.6, max: 260 });
@@ -2268,7 +2268,7 @@
       update(dt) {
         t += dt; flash = Math.max(0, flash - dt * 1.3); const g = G(A), K = g.K;
         if (!ship && !boom && resetIn < 0 && !this.ending && (next -= dt) <= 0) {
-          const d = Math.random() < 0.5 ? 1 : -1;
+          const d = o.side ? -o.side : Math.random() < 0.5 ? 1 : -1; // crashes on the far side from the soldier
           ship = { age: 0, dur: 2.6, d, x0: g.cx + d * g.W * 0.62, y0: g.top + g.ch * 0.02, x1: g.cx + d * g.W * R(0.24, 0.34), y1: g.bot - g.ch * 0.06, x: 0, y: 0, ang: 0 }; // dives on one side, clear of the logo
         }
         if (ship) {
@@ -3666,6 +3666,381 @@
         c.globalCompositeOperation = 'lighter'; glow(c, x, y, S * 1.2, '#7fb0ff', (0.12 + 0.35 * charge) * f); c.globalCompositeOperation = 'source-over';
         c.save(); c.translate(x, y); c.rotate(-0.25 * s + Math.sin(t * 0.9) * 0.06); c.globalAlpha = f; c.drawImage(hammer, -B * 0.45, -S * 0.3, B, S * 1.5); c.restore();
         if (charge > 0.05) { c.globalCompositeOperation = 'lighter'; glow(c, x, y, S * 0.5, '#ffffff', 0.5 * charge * f); c.globalCompositeOperation = 'source-over'; }
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Detective Pikachu — the electric mouse in his deerstalker, cheeks crackling ---------- */
+  function paintPikachu(c, x, y, H) { // y = feet
+    const X = u => x + u * H, Y = v => y - v * H, YEL = ['#fff6a0', '#ffd21a', '#c89000'];
+    const blob = (cx, cy, rx, ry, cols, rot = 0) => { const P = c => c.ellipse(X(cx), Y(cy), rx * H, ry * H, rot, 0, TAU); fillP(c, P, rad(c, X(cx - rx * 0.3), Y(cy + ry * 0.35), 0, Math.max(rx, ry) * H * 1.3, cols)); inner(c, P, 'rgba(120,60,0,0.45)', H * 0.04, -H * 0.012, -H * 0.02); return P; };
+    // lightning-bolt tail behind
+    const tail = c => { const pts = [[0.1, 0.22], [0.3, 0.3], [0.22, 0.42], [0.44, 0.52], [0.34, 0.62], [0.6, 0.86], [0.66, 0.76], [0.5, 0.6], [0.6, 0.55], [0.38, 0.45], [0.46, 0.38], [0.18, 0.26]]; pts.forEach(([u, v], i) => (i ? c.lineTo(X(u), Y(v)) : c.moveTo(X(u), Y(v)))); c.closePath(); };
+    fillP(c, tail, lin(c, X(0.1), Y(0.2), X(0.6), Y(0.8), ['#8a5a20', '#d8a000', '#ffd21a', '#fff27a'])); inner(c, tail, 'rgba(120,60,0,0.5)', H * 0.03, -H * 0.01, -H * 0.01);
+    blob(-0.1, 0.03, 0.08, 0.035, YEL); blob(0.1, 0.03, 0.08, 0.035, YEL); // feet
+    blob(0, 0.24, 0.19, 0.23, YEL); // body
+    blob(-0.15, 0.32, 0.05, 0.08, YEL, 0.5); blob(0.15, 0.32, 0.05, 0.08, YEL, -0.5); // arms
+    // ears: long, black-tipped
+    for (const sd of [-1, 1]) {
+      const E = c => { c.moveTo(X(sd * 0.08), Y(0.72)); c.quadraticCurveTo(X(sd * 0.26), Y(0.88), X(sd * 0.34), Y(1.02)); c.quadraticCurveTo(X(sd * 0.2), Y(0.92), X(sd * 0.18), Y(0.7)); c.closePath(); };
+      fillP(c, E, lin(c, X(sd * 0.1), Y(0.72), X(sd * 0.34), Y(1.02), ['#ffd21a', '#ffe14d', [0.62, '#ffd21a'], [0.66, '#1a1410'], '#0a0806']));
+      inner(c, E, 'rgba(120,60,0,0.45)', H * 0.02, 0, -H * 0.01);
+    }
+    blob(0, 0.58, 0.25, 0.2, YEL); // head
+    // deerstalker: tweed crown, peaks fore and aft, ear flaps tied up
+    const hat = c => { c.ellipse(X(0), Y(0.75), 0.16 * H, 0.09 * H, 0, Math.PI, TAU); c.lineTo(X(0.2), Y(0.73)); c.quadraticCurveTo(X(0), Y(0.7), X(-0.2), Y(0.73)); c.closePath(); };
+    fillP(c, hat, lin(c, X(-0.16), Y(0.85), X(0.16), Y(0.7), ['#8a6a44', '#c8a070', '#6a4a2a']));
+    within(c, hat, c => { c.strokeStyle = 'rgba(60,40,20,0.5)'; c.lineWidth = H * 0.006; for (let i = -8; i <= 8; i++) { c.beginPath(); c.moveTo(X(i * 0.02), Y(0.86)); c.lineTo(X(i * 0.02 + 0.05), Y(0.7)); c.stroke(); c.beginPath(); c.moveTo(X(i * 0.02), Y(0.86)); c.lineTo(X(i * 0.02 - 0.05), Y(0.7)); c.stroke(); } });
+    inner(c, hat, 'rgba(40,24,10,0.6)', H * 0.02, 0, -H * 0.01);
+    // face: eyes, red cheeks, nose, smile
+    for (const sd of [-1, 1]) {
+      c.beginPath(); c.arc(X(sd * 0.1), Y(0.6), 0.045 * H, 0, TAU); c.fillStyle = '#120c08'; c.fill();
+      c.beginPath(); c.arc(X(sd * 0.1 - 0.012), Y(0.615), 0.016 * H, 0, TAU); c.fillStyle = '#ffffff'; c.fill();
+      c.beginPath(); c.arc(X(sd * 0.17), Y(0.51), 0.048 * H, 0, TAU); c.fillStyle = rad(c, X(sd * 0.17 - 0.015), Y(0.525), 0, 0.05 * H, ['#ff7a6a', '#e8302a', '#b81a1a']); c.fill();
+    }
+    c.fillStyle = '#2a1a10'; c.beginPath(); c.ellipse(X(0), Y(0.555), 0.012 * H, 0.008 * H, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#3a1a10'; c.lineWidth = H * 0.008; c.beginPath(); c.moveTo(X(-0.04), Y(0.52)); c.quadraticCurveTo(X(-0.02), Y(0.5), X(0), Y(0.52)); c.quadraticCurveTo(X(0.02), Y(0.5), X(0.04), Y(0.52)); c.stroke();
+    contact(c, x, y, H * 0.24, H * 0.04, 0.6);
+  }
+  def('pikachu', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K, H = g.ch * 0.34, x = sideX(g, s, 0.3) - s * g.W * 0.12, y = g.bot - g.ch * 0.1, ph = t % 7.5, zap = ph > 3.1 && ph < 5.6;
+        if (A.gpu && !this.ending) for (let i = every(this, 'z', zap ? 14 : 2.5, dt); i-- > 0;) { const sd = Math.random() < 0.5 ? -1 : 1, cx = x + sd * 0.17 * H, cy = y - 0.51 * H, a = R(0, TAU), l = H * R(0.08, zap ? 0.4 : 0.15); A.gpu.bolt(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, { color: '#ffe14d', width: 10 * K, life: 0.1, forks: 1, rough: 0.4 }); }
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, H = g.ch * 0.34, x = sideX(g, s, 0.3) - s * g.W * 0.12, y = g.bot - g.ch * 0.1, ph = t % 7.5, zap = ph > 3.1 && ph < 5.6;
+        const pk = art('pk', H * 1.4, H * 1.1, c => paintPikachu(c, H * 0.7, H * 1.06, H)), hop = zap ? Math.abs(Math.sin(t * 9)) * H * 0.04 : 0;
+        c.save(); c.translate(x, y - hop); c.scale(s, 1); c.globalAlpha = f; c.drawImage(pk, -H * 0.7, -H * 1.06, H * 1.4, H * 1.1); c.restore();
+        c.globalCompositeOperation = 'lighter'; for (const sd of [-1, 1]) glow(c, x + sd * 0.17 * H, y - hop - 0.51 * H, H * (zap ? 0.25 : 0.1), '#ffe14d', (zap ? 0.7 : 0.3) * f); c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Puss in Boots: The Last Wish — the swordcat, plumed hat raised to the Wishing Star ---------- */
+  function paintPuss(c, x, y, H) { // y = boots on the ridge; faces +x
+    const X = u => x + u * H, Y = v => y - v * H, ink = '#0b0710';
+    const body = c => {
+      // boots with wide cuffs
+      for (const [bx, lean] of [[-0.07, -0.02], [0.07, 0.03]]) { c.moveTo(X(bx - 0.05), Y(0)); c.lineTo(X(bx + 0.07), Y(0)); c.lineTo(X(bx + 0.05 + lean), Y(0.16)); c.lineTo(X(bx + 0.09 + lean), Y(0.24)); c.lineTo(X(bx - 0.07 + lean), Y(0.24)); c.lineTo(X(bx - 0.04 + lean), Y(0.16)); c.closePath(); }
+      // legs, torso, belt, cape
+      c.moveTo(X(-0.1), Y(0.22)); c.lineTo(X(0.12), Y(0.22)); c.lineTo(X(0.1), Y(0.5)); c.quadraticCurveTo(X(0.02), Y(0.6), X(-0.08), Y(0.52)); c.closePath();
+      c.moveTo(X(-0.07), Y(0.58)); c.quadraticCurveTo(X(-0.28), Y(0.45), X(-0.36), Y(0.12)); c.quadraticCurveTo(X(-0.26), Y(0.16), X(-0.2), Y(0.1)); c.quadraticCurveTo(X(-0.14), Y(0.2), X(-0.06), Y(0.36)); c.closePath();
+      // raised sword arm and the arm on the hip
+      c.moveTo(X(0.06), Y(0.56)); c.quadraticCurveTo(X(0.16), Y(0.66), X(0.22), Y(0.8)); c.lineTo(X(0.25), Y(0.78)); c.quadraticCurveTo(X(0.2), Y(0.62), X(0.09), Y(0.52)); c.closePath();
+      c.moveTo(X(-0.06), Y(0.54)); c.quadraticCurveTo(X(-0.16), Y(0.46), X(-0.08), Y(0.4)); c.lineTo(X(-0.05), Y(0.43)); c.quadraticCurveTo(X(-0.1), Y(0.47), X(-0.03), Y(0.5)); c.closePath();
+      // head with ears, muzzle
+      c.moveTo(X(0.12), Y(0.66)); c.arc(X(0.02), Y(0.66), 0.1 * H, 0, TAU);
+      c.moveTo(X(-0.07), Y(0.72)); c.lineTo(X(-0.06), Y(0.84)); c.lineTo(X(0.01), Y(0.75)); c.closePath();
+      c.moveTo(X(0.05), Y(0.75)); c.lineTo(X(0.12), Y(0.84)); c.lineTo(X(0.12), Y(0.7)); c.closePath();
+      c.moveTo(X(0.09), Y(0.64)); c.ellipse(X(0.1), Y(0.63), 0.05 * H, 0.035 * H, 0, 0, TAU);
+      // the hat: broad brim, crown, and a great plume sweeping back
+      c.moveTo(X(-0.2), Y(0.76)); c.quadraticCurveTo(X(0.02), Y(0.84), X(0.24), Y(0.79)); c.quadraticCurveTo(X(0.03), Y(0.74), X(-0.2), Y(0.76)); c.closePath();
+      c.moveTo(X(-0.08), Y(0.79)); c.quadraticCurveTo(X(0.0), Y(0.92), X(0.11), Y(0.8)); c.closePath();
+      // tail
+      c.moveTo(X(-0.08), Y(0.3)); c.bezierCurveTo(X(-0.3), Y(0.24), X(-0.36), Y(0.42), X(-0.28), Y(0.5)); c.bezierCurveTo(X(-0.33), Y(0.4), X(-0.26), Y(0.3), X(-0.08), Y(0.34)); c.closePath();
+    };
+    fillP(c, body, ink);
+    inner(c, body, 'rgba(255,205,120,0.85)', H * 0.012, -H * 0.008, H * 0.006); // the star's light catching the edges
+    const plume = c => { c.moveTo(X(-0.02), Y(0.88)); c.bezierCurveTo(X(-0.14), Y(1.02), X(-0.36), Y(0.98), X(-0.46), Y(0.8)); c.bezierCurveTo(X(-0.34), Y(0.92), X(-0.16), Y(0.92), X(-0.04), Y(0.84)); c.closePath(); };
+    fillP(c, plume, lin(c, X(-0.46), Y(0.8), X(0), Y(0.9), ['#3a0a14', '#7a1a28', '#b03040']));
+    inner(c, plume, 'rgba(255,205,120,0.7)', H * 0.01, -H * 0.006, H * 0.006);
+    // the rapier, a glint on its blade
+    c.strokeStyle = lin(c, X(0.24), Y(0.8), X(0.56), Y(1.12), ['#8a94a4', '#f2f6fb', '#c6ced9']); c.lineWidth = H * 0.012; c.beginPath(); c.moveTo(X(0.235), Y(0.79)); c.lineTo(X(0.56), Y(1.12)); c.stroke();
+    c.strokeStyle = '#c8962e'; c.lineWidth = H * 0.014; c.beginPath(); c.arc(X(0.235), Y(0.79), H * 0.035, -0.9, 1.4); c.stroke();
+    // eyes
+    for (const ex of [0.0, 0.07]) { c.fillStyle = rad(c, X(ex), Y(0.675), 0, H * 0.02, ['#fff6b0', '#c8e030', '#2a3a00']); c.beginPath(); c.ellipse(X(ex), Y(0.675), H * 0.018, H * 0.014, 0, 0, TAU); c.fill(); c.fillStyle = '#000'; c.fillRect(X(ex) - H * 0.003, Y(0.675) - H * 0.012, H * 0.006, H * 0.024); }
+  }
+  function paintRidge(c, w, h, seed) { // a rocky ridge / tiled rooftop silhouette for a character to stand on
+    const rnd = rng(seed); c.beginPath(); c.moveTo(0, h);
+    for (let i = 0; i <= 40; i++) { const u = i / 40; c.lineTo(u * w, h * (0.28 + 0.75 * (2 * u - 1) ** 2 + (rnd() - 0.5) * 0.05)); }
+    c.lineTo(w, h); c.closePath(); c.fillStyle = lin(c, 0, 0, 0, h, ['#221a28', '#07050a']); c.fill();
+    c.globalCompositeOperation = 'source-atop'; c.strokeStyle = 'rgba(255,200,120,0.4)'; c.lineWidth = 2; c.stroke(); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = lin(c, 0, 0, w, 0, ['rgba(0,0,0,0)', 'rgba(0,0,0,1)', [0.85, 'rgba(0,0,0,1)'], 'rgba(0,0,0,0)']); c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
+  }
+  def('puss', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, H = g.ch * 0.5, x = sideX(g, s, 0.3), rw = g.W * 0.36, rh = g.ch * 0.16, y = g.bot - rh * 0.58;
+        const ridge = art('ridge', rw, rh, (c, w, h) => paintRidge(c, w, h, 233)), cat = art('puss', H * 1.1, H * 1.2, c => paintPuss(c, H * 0.5, H * 1.15, H));
+        c.globalAlpha = f; c.drawImage(ridge, x - rw / 2, g.bot - rh, rw, rh);
+        c.save(); c.translate(x, y); c.scale(-s, 1); c.drawImage(cat, -H * 0.5, -H * 1.15, H * 1.1, H * 1.2); c.restore(); // faces the centre
+        c.globalCompositeOperation = 'lighter'; glow(c, x - s * H * 0.56, y - H * 1.12, H * 0.08, '#ffffff', (0.4 + 0.6 * Math.max(0, Math.sin(t * 1.7)) ** 8) * f); c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Masters of the Universe — Castle Grayskull, its skull face lit by the storm ---------- */
+  function paintGrayskull(c, x, y, W, H) { // y = base
+    const rnd = rng(239), X = u => x + u * W, Y = v => y - v * H, stone = (x0, x1) => lin(c, x0, 0, x1, 0, ['#2a2a34', '#5a5a6a', '#8a8a9a', '#4a4a5a', '#1e1e28']);
+    // cliff
+    const cliff = c => { c.moveTo(X(-0.6), Y(0)); for (let i = 0; i <= 20; i++) { const u = i / 20; c.lineTo(X(-0.6 + 1.2 * u), Y(0.22 + 0.06 * Math.sin(u * 13) + rnd() * 0.04)); } c.lineTo(X(0.6), Y(0)); c.closePath(); };
+    fillP(c, cliff, lin(c, 0, Y(0.3), 0, Y(0), ['#24202c', '#0c0a10']));
+    // left tower with a domed cap, right tower with battlements
+    const lt = c => { c.rect(X(-0.48), Y(0.95), W * 0.13, H * 0.72); };
+    fillP(c, lt, stone(X(-0.48), X(-0.35))); fillP(c, c => c.ellipse(X(-0.415), Y(0.95), W * 0.1, H * 0.07, 0, Math.PI, TAU), lin(c, 0, Y(1.02), 0, Y(0.95), ['#6a6a7a', '#2a2a34']));
+    c.fillStyle = '#3a3a48'; c.fillRect(X(-0.5), Y(0.955), W * 0.17, H * 0.02);
+    const rt = c => c.rect(X(0.33), Y(0.82), W * 0.15, H * 0.6);
+    fillP(c, rt, stone(X(0.33), X(0.48))); c.fillStyle = '#3a3a48'; for (let i = 0; i < 4; i++) c.fillRect(X(0.33 + i * 0.04), Y(0.86), W * 0.025, H * 0.04);
+    for (const [wx, wy] of [[-0.415, 0.7], [-0.415, 0.5], [0.405, 0.6]]) { c.fillStyle = rad(c, X(wx), Y(wy), 0, W * 0.02, ['#9aff9a', '#2a6a2a', '#0a140a']); c.fillRect(X(wx) - W * 0.012, Y(wy) - H * 0.04, W * 0.024, H * 0.05); }
+    // the keep: a skull carved into the rock
+    const skull = c => { c.moveTo(X(-0.34), Y(0.22)); c.lineTo(X(-0.34), Y(0.55)); c.bezierCurveTo(X(-0.34), Y(0.92), X(0.34), Y(0.92), X(0.34), Y(0.55)); c.lineTo(X(0.34), Y(0.22)); c.closePath(); };
+    fillP(c, skull, rad(c, X(-0.08), Y(0.7), 0, W * 0.45, ['#9a9aa8', '#6a6a7a', '#3a3a48', '#1e1e28']));
+    within(c, skull, c => { speckle(c, rnd, X(-0.35), Y(0.95), W * 0.7, H * 0.75, 500, ['rgba(0,0,0,0.25)', 'rgba(255,255,255,0.08)'], 0.5, 2); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = W * 0.004; for (let r = 0; r < 12; r++) { c.beginPath(); c.moveTo(X(-0.34), Y(0.25 + r * 0.05)); c.lineTo(X(0.34), Y(0.25 + r * 0.05)); c.stroke(); } });
+    inner(c, skull, 'rgba(0,0,0,0.7)', W * 0.06, 0, -W * 0.02);
+    for (const sd of [-1, 1]) { // eye sockets
+      const E = c => c.ellipse(X(sd * 0.13), Y(0.62), W * 0.09, H * 0.1, sd * 0.25, 0, TAU);
+      fillP(c, E, rad(c, X(sd * 0.13), Y(0.6), 0, W * 0.09, ['#1e3a1e', '#060a06'])); inner(c, E, 'rgba(0,0,0,0.9)', W * 0.03, 0, W * 0.015);
+    }
+    fillP(c, c => { c.moveTo(X(0), Y(0.52)); c.lineTo(X(-0.04), Y(0.44)); c.lineTo(X(0.04), Y(0.44)); c.closePath(); }, '#080a0c');
+    // the jaw-bridge: a row of great teeth over the gate
+    c.fillStyle = '#05060a'; c.fillRect(X(-0.22), Y(0.38), W * 0.44, H * 0.16);
+    for (let i = 0; i < 7; i++) { const tx = X(-0.2 + i * 0.0633); c.fillStyle = lin(c, tx, 0, tx + W * 0.05, 0, ['#2a2a34', '#6a6a7a', '#34343e']); c.beginPath(); c.moveTo(tx, Y(0.38)); c.lineTo(tx + W * 0.055, Y(0.38)); c.lineTo(tx + W * 0.045, Y(0.3)); c.lineTo(tx + W * 0.01, Y(0.3)); c.closePath(); c.fill(); }
+    inner(c, c => { skull(c); lt(c); rt(c); }, 'rgba(200,150,255,0.5)', W * 0.012, W * 0.008, W * 0.006); // storm light from the sword's side
+  }
+  def('grayskull', (A, o) => {
+    const s = -sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, Wc = g.W * 0.27, Hc = g.ch * 0.62, x = sideX(g, s, 0.33), y = g.bot + g.ch * 0.02;
+        const castle = art('gs', Wc * 1.25, Hc * 1.08, c => paintGrayskull(c, Wc * 0.62, Hc * 1.06, Wc, Hc));
+        c.globalAlpha = f; c.drawImage(castle, x - Wc * 0.62, y - Hc * 1.06, Wc * 1.25, Hc * 1.08);
+        c.globalCompositeOperation = 'lighter'; // the eyes smoulder green
+        for (const sd of [-1, 1]) glow(c, x + sd * 0.13 * Wc, y - 0.62 * Hc, Wc * 0.1, '#6aff6a', (0.25 + 0.1 * Math.sin(t * 2 + sd)) * f);
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Transformers — a towering robot, windshield chest and smokestacks, eyes lit blue ---------- */
+  function paintRobot(c, x, y, H) { // y = ground (feet out of frame), faces us
+    const X = u => x + u * H, Y = v => y - v * H, red = (x0, x1) => lin(c, x0, 0, x1, 0, ['#3a0606', '#9a1414', '#d83030', '#7a0c0c', '#2a0404']), blue = (x0, x1) => lin(c, x0, 0, x1, 0, ['#08102a', '#1a3a8a', '#3a6ad0', '#14286a', '#050a1a']);
+    const box = (u0, v0, u1, v1, style) => { const P = c => c.rect(X(u0), Y(v1), (u1 - u0) * H, (v1 - v0) * H); fillP(c, P, style(X(u0), X(u1))); inner(c, P, 'rgba(0,0,0,0.6)', H * 0.01, -H * 0.004, -H * 0.006); inner(c, P, 'rgba(150,210,255,0.45)', H * 0.006, H * 0.004, H * 0.004); return P; };
+    // legs and hips
+    box(-0.15, 0, -0.03, 0.34, blue); box(0.03, 0, 0.15, 0.34, blue);
+    box(-0.13, 0.34, 0.13, 0.42, s => lin(c, s, 0, X(0.13), 0, STEEL));
+    // grille, then the red chest with its two windshield panes
+    box(-0.09, 0.42, 0.09, 0.5, s => lin(c, s, 0, X(0.09), 0, STEEL));
+    c.fillStyle = 'rgba(0,0,0,0.6)'; for (let i = 0; i < 9; i++) c.fillRect(X(-0.08 + i * 0.019), Y(0.495), H * 0.007, H * 0.07);
+    box(-0.21, 0.5, 0.21, 0.7, red);
+    for (const sd of [-1, 1]) { const P = c => { c.moveTo(X(sd * 0.015), Y(0.68)); c.lineTo(X(sd * 0.19), Y(0.68)); c.lineTo(X(sd * 0.17), Y(0.58)); c.lineTo(X(sd * 0.015), Y(0.58)); c.closePath(); }; fillP(c, P, lin(c, X(0), Y(0.68), X(sd * 0.19), Y(0.58), ['#6ab0ff', '#1a3a6a', '#0a1a3a'])); spec(c, X(sd * 0.08), Y(0.655), H * 0.05, H * 0.01, -0.2, 0.5); }
+    // shoulders, smokestacks, arms
+    for (const sd of [-1, 1]) {
+      box(sd < 0 ? -0.32 : 0.21, 0.6, sd < 0 ? -0.21 : 0.32, 0.72, red);
+      const sx = X(sd * 0.265); c.fillStyle = lin(c, sx - H * 0.018, 0, sx + H * 0.018, 0, STEEL); c.fillRect(sx - H * 0.016, Y(0.9), H * 0.032, H * 0.18);
+      c.fillStyle = '#1a1c20'; c.beginPath(); c.ellipse(sx, Y(0.9), H * 0.016, H * 0.006, 0, 0, TAU); c.fill();
+      box(sd < 0 ? -0.33 : 0.22, 0.38, sd < 0 ? -0.23 : 0.32, 0.6, red); box(sd < 0 ? -0.34 : 0.23, 0.24, sd < 0 ? -0.24 : 0.33, 0.38, blue);
+    }
+    // head: blue helmet with antenna fins, silver faceplate
+    box(-0.06, 0.7, 0.06, 0.82, blue);
+    for (const sd of [-1, 1]) { c.fillStyle = blue(X(sd * 0.07), X(sd * 0.09)); c.beginPath(); c.moveTo(X(sd * 0.06), Y(0.78)); c.lineTo(X(sd * 0.085), Y(0.86)); c.lineTo(X(sd * 0.075), Y(0.76)); c.closePath(); c.fill(); }
+    c.fillStyle = lin(c, X(-0.04), 0, X(0.04), 0, STEEL); c.beginPath(); c.moveTo(X(-0.04), Y(0.75)); c.lineTo(X(0.04), Y(0.75)); c.lineTo(X(0.03), Y(0.705)); c.lineTo(X(-0.03), Y(0.705)); c.closePath(); c.fill();
+    c.fillStyle = '#0a0e1a'; c.fillRect(X(-0.045), Y(0.78), H * 0.09, H * 0.02);
+    // panel seams, then night falling over everything below the chest
+    c.globalCompositeOperation = 'source-atop';
+    c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = H * 0.002; for (let i = 0; i < 40; i++) { const v = 0.05 + i * 0.022; c.beginPath(); c.moveTo(X(-0.36), Y(v)); c.lineTo(X(0.36), Y(v)); c.stroke(); }
+    c.fillStyle = lin(c, 0, Y(0.9), 0, Y(0), ['rgba(4,6,16,0.1)', 'rgba(4,6,16,0.35)', 'rgba(4,6,16,0.85)']); c.fillRect(X(-0.4), Y(1), H * 0.8, H);
+    c.globalCompositeOperation = 'source-over';
+  }
+  def('robot', (A, o) => {
+    const s = -sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, H = g.ch * 1.05, x = sideX(g, s, 0.34), y = g.bot + g.ch * 0.06;
+        const bot = art('bot', H * 0.72, H * 0.95, c => paintRobot(c, H * 0.36, H * 0.95, H));
+        c.globalAlpha = f; c.drawImage(bot, x - H * 0.36, y - H * 0.95, H * 0.72, H * 0.95);
+        c.globalCompositeOperation = 'lighter';
+        const ey = y - 0.77 * H, blink = (t % 6) > 5.85 ? 0.2 : 1;
+        for (const sd of [-1, 1]) { glow(c, x + sd * 0.025 * H, ey, H * 0.05, '#6ad8ff', 0.9 * blink * f); c.fillStyle = `rgba(200,240,255,${blink * f})`; c.fillRect(x + sd * 0.025 * H - H * 0.014, ey - H * 0.004, H * 0.028, H * 0.008); }
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Edge of Tomorrow — a soldier in an exosuit on the beach, gun arm raised ---------- */
+  function paintExo(c, x, y, H) { // faces +x: a soldier strapped into a heavy combat exoskeleton
+    const X = u => x + u * H, Y = v => y - v * H, ink = ['#1a1a1e', '#3a3c40', '#5a5c60', '#2a2c30', '#0e0e12'], drab = ['#141810', '#2e3424', '#4a5238', '#20261a', '#0a0c08'], P = [];
+    const L = (a, b, wa, wb, cols) => { const p = limb(c, [X(a[0]), Y(a[1])], [X(b[0]), Y(b[1])], wa * H, wb * H, cols); P.push(p); return p; };
+    const strut = (a, b, w = 0.012) => { c.strokeStyle = lin(c, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), ['#9a9ca0', '#5a5c60']); c.lineWidth = w * H; c.beginPath(); c.moveTo(X(a[0]), Y(a[1])); c.lineTo(X(b[0]), Y(b[1])); c.stroke(); };
+    const joint = (u, v, r) => { c.beginPath(); c.arc(X(u), Y(v), r * H, 0, TAU); c.fillStyle = rad(c, X(u) - r * H * 0.3, Y(v) + r * H * 0.3, 0, r * H, ['#b8bcc4', '#5a5e66', '#1a1c20']); c.fill(); };
+    // legs: armoured thighs and shins inside a steel frame
+    L([-0.04, 0.48], [-0.09, 0.26], 0.06, 0.05, drab); L([-0.09, 0.26], [-0.11, 0.03], 0.05, 0.045, drab);
+    L([0.05, 0.48], [0.12, 0.26], 0.06, 0.05, drab); L([0.12, 0.26], [0.15, 0.03], 0.05, 0.045, drab);
+    for (const [a, b, k] of [[[-0.1, 0.46], [-0.15, 0.26], [-0.16, 0.04]], [[0.1, 0.46], [0.18, 0.26], [0.2, 0.04]]]) { strut(a, b); strut(b, k); joint(b[0], b[1], 0.022); }
+    fillP(c, c => c.rect(X(-0.2), Y(0.04), H * 0.14, H * 0.04), lin(c, 0, Y(0.04), 0, Y(0), ink)); fillP(c, c => c.rect(X(0.08), Y(0.04), H * 0.15, H * 0.04), lin(c, 0, Y(0.04), 0, Y(0), ink));
+    // torso: armour plate, the frame's spine and power pack
+    fillP(c, c => c.rect(X(-0.2), Y(0.86), H * 0.1, H * 0.36), lin(c, X(-0.2), 0, X(-0.1), 0, ink));
+    for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(255,170,80,0.6)'; c.fillRect(X(-0.185), Y(0.8 - i * 0.08), H * 0.02, H * 0.03); }
+    const T = c => { c.moveTo(X(-0.1), Y(0.84)); c.lineTo(X(0.13), Y(0.84)); c.lineTo(X(0.1), Y(0.48)); c.lineTo(X(-0.08), Y(0.48)); c.closePath(); };
+    fillP(c, T, lin(c, X(-0.1), 0, X(0.13), 0, drab)); P.push(T);
+    fillP(c, c => { c.moveTo(X(-0.04), Y(0.8)); c.lineTo(X(0.12), Y(0.8)); c.lineTo(X(0.1), Y(0.6)); c.lineTo(X(-0.03), Y(0.6)); c.closePath(); }, lin(c, X(-0.04), 0, X(0.12), 0, ink));
+    // the gun arm levelled, the other arm braced; heavy pauldrons
+    L([0.06, 0.78], [0.2, 0.7], 0.045, 0.04, drab); L([0.2, 0.7], [0.32, 0.73], 0.04, 0.035, drab); strut([0.05, 0.8], [0.2, 0.74]);
+    const gun = c => { c.rect(X(0.22), Y(0.78), H * 0.3, H * 0.075); c.rect(X(0.27), Y(0.71), H * 0.07, H * 0.06); c.rect(X(0.48), Y(0.765), H * 0.06, H * 0.045); };
+    fillP(c, gun, lin(c, 0, Y(0.78), 0, Y(0.7), ink)); P.push(gun);
+    L([-0.06, 0.78], [-0.12, 0.62], 0.042, 0.036, drab); L([-0.12, 0.62], [-0.02, 0.55], 0.036, 0.032, drab);
+    for (const [u, rot] of [[0.06, -0.3], [-0.07, 0.3]]) fillP(c, c => c.ellipse(X(u), Y(0.82), H * 0.085, H * 0.05, rot, 0, TAU), lin(c, X(u - 0.08), 0, X(u + 0.08), 0, ink));
+    joint(0.2, 0.7, 0.022); joint(-0.12, 0.62, 0.02);
+    // head, no helmet
+    const head = c => c.ellipse(X(0.025), Y(0.92), H * 0.045, H * 0.055, 0, 0, TAU);
+    fillP(c, head, rad(c, X(0.035), Y(0.94), 0, H * 0.06, ['#6a5040', '#3a2a20', '#1a120c'])); P.push(head);
+    fillP(c, c => c.ellipse(X(0.02), Y(0.965), H * 0.045, H * 0.025, 0, Math.PI, TAU), '#1a120c');
+    inner(c, c => P.forEach(p => p(c)), 'rgba(255,150,70,0.7)', H * 0.012, -H * 0.009, H * 0.004); // the beach is burning behind
+  }
+  def('exosuit', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; const g = G(A), K = g.K, H = g.ch * 0.52, x = sideX(g, s, 0.32), y = g.bot - g.ch * 0.03; if (A.gpu && !this.ending && (t % 2.2) < dt) A.gpu.emit('glow', { x: x - s * 0.46 * H, y: y - 0.72 * H, life: 0.12, size: H * 0.25, color: '#ffd59a', intensity: 1.5 }); },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, H = g.ch * 0.52, x = sideX(g, s, 0.32), y = g.bot - g.ch * 0.03;
+        const sand = art('sand', g.W * 0.42, g.ch * 0.08, (c, w, h) => { c.fillStyle = lin(c, 0, 0, 0, h, ['rgba(70,60,46,0)', '#3a3226', '#1e1a14']); c.beginPath(); c.moveTo(0, h); c.quadraticCurveTo(w * 0.5, -h * 0.4, w, h * 0.6); c.lineTo(w, h); c.fill(); });
+        const soldier = art('exo', H * 0.75, H * 1.0, c => paintExo(c, H * 0.25, H * 0.98, H));
+        c.globalAlpha = f; c.drawImage(sand, x - g.W * 0.21, g.bot - g.ch * 0.08, g.W * 0.42, g.ch * 0.08);
+        c.save(); c.translate(x, y); c.scale(-s, 1); c.drawImage(soldier, -H * 0.25, -H * 0.98, H * 0.75, H * 1.0); c.restore();
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Guardians of the Galaxy Vol. 3 — the Walkman playing the Awesome Mix ---------- */
+  function paintWalkman(c, x, y, S) { // centre, width S
+    const w = S, h = S * 0.66, r = S * 0.06, X0 = x - w / 2, Y0 = y - h / 2;
+    const P = c => { c.moveTo(X0 + r, Y0); c.arcTo(X0 + w, Y0, X0 + w, Y0 + h, r); c.arcTo(X0 + w, Y0 + h, X0, Y0 + h, r); c.arcTo(X0, Y0 + h, X0, Y0, r); c.arcTo(X0, Y0, X0 + w, Y0, r); c.closePath(); };
+    drop(c, P, 'rgba(0,0,0,0.5)', S * 0.06, S * 0.02, S * 0.04);
+    fillP(c, P, lin(c, X0, Y0, X0 + w, Y0 + h, ['#c8d4e4', '#7a8aa8', '#3a5a9a', '#2a4a8a', '#8aa0c0']));
+    within(c, P, c => { grain(c, rng(241), X0, Y0, w, h, 60, 'rgba(255,255,255,0.08)', 0.6, 0.001); c.fillStyle = lin(c, 0, Y0, 0, Y0 + h * 0.3, ['#e8eef6', '#aab4c4']); c.fillRect(X0, Y0, w, h * 0.22); });
+    inner(c, P, 'rgba(255,255,255,0.6)', S * 0.02, S * 0.01, S * 0.01); inner(c, P, 'rgba(0,0,0,0.5)', S * 0.03, -S * 0.01, -S * 0.01);
+    // buttons along the top edge: chrome, and the orange "hotline" button
+    for (let i = 0; i < 5; i++) { const bx = X0 + w * (0.12 + i * 0.1); c.fillStyle = lin(c, bx, 0, bx + w * 0.08, 0, STEEL); c.fillRect(bx, Y0 - S * 0.035, w * 0.08, S * 0.04); }
+    c.fillStyle = rad(c, X0 + w * 0.82, Y0 + h * 0.11, 0, S * 0.05, ['#ffd08a', '#ff7a1a', '#a03a00']); c.beginPath(); c.arc(X0 + w * 0.82, Y0 + h * 0.11, S * 0.045, 0, TAU); c.fill();
+    // the cassette window
+    const wx = X0 + w * 0.1, wy = Y0 + h * 0.3, ww = w * 0.8, wh = h * 0.6;
+    c.fillStyle = '#0a0c12'; c.fillRect(wx, wy, ww, wh);
+    c.fillStyle = lin(c, wx, wy, wx, wy + wh, ['#f4eed8', '#d8ccb0']); c.fillRect(wx + ww * 0.06, wy + wh * 0.08, ww * 0.88, wh * 0.84);
+    c.fillStyle = '#e8702a'; c.fillRect(wx + ww * 0.06, wy + wh * 0.08, ww * 0.88, wh * 0.14);
+    c.font = `italic ${wh * 0.15}px "Playfair Display", Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1a1a3a';
+    c.fillText('Awesome Mix Vol. 3', x, wy + wh * 0.32);
+    c.fillStyle = '#2a2a30'; c.fillRect(wx + ww * 0.22, wy + wh * 0.5, ww * 0.56, wh * 0.3);
+    c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(wx, wy, ww, wh * 0.3);
+  }
+  function paintPhones(c, x, y, S) { // orange foam earpads on a steel band, arcing over
+    c.strokeStyle = lin(c, x - S * 0.6, 0, x + S * 0.6, 0, STEEL); c.lineWidth = S * 0.035; c.beginPath(); c.ellipse(x, y, S * 0.56, S * 0.5, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    for (const sd of [-1, 1]) { const px = x + sd * S * 0.56, py = y - S * 0.1; c.fillStyle = rad(c, px - S * 0.03, py - S * 0.03, 0, S * 0.14, ['#ffb060', '#e86a10', '#8a3a00']); c.beginPath(); c.ellipse(px, py, S * 0.1, S * 0.13, 0, 0, TAU); c.fill(); }
+  }
+  def('walkman', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A), notes = [];
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K, S = g.ch * 0.3, x = sideX(g, s, 0.3), y = g.cy + g.ch * 0.12;
+        if (!this.ending && Math.random() < dt * 1.6) notes.push({ x: x + R(-0.3, 0.3) * S, y: y - S * 0.4, vx: R(-20, 20) * K - s * 20 * K, age: 0, k: pick(['♪', '♫', '♬']), r: R(-0.4, 0.4) });
+        for (const n of notes) { n.age += dt; n.y -= 45 * K * dt; n.x += n.vx * dt; }
+        while (notes.length && notes[0].age > 3.5) notes.shift();
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * 0.3, x = sideX(g, s, 0.3), y = g.cy + g.ch * 0.12 + Math.sin(t * 1.3) * g.ch * 0.015, tilt = Math.sin(t * 0.7) * 0.08;
+        const wm = art('wm', S * 1.3, S * 1.3, c => { paintPhones(c, S * 0.65, S * 0.75, S); paintWalkman(c, S * 0.65, S * 0.75, S); }, `${(typeof document !== 'undefined' && document.fonts?.status) || ''}`);
+        c.save(); c.translate(x, y); c.rotate(tilt); c.globalAlpha = f; c.drawImage(wm, -S * 0.65, -S * 0.75, S * 1.3, S * 1.3);
+        for (const dx of [-0.17, 0.17]) { // the reels turn
+          const rx = dx * S, ry = S * 0.125, rr = S * 0.06;
+          c.save(); c.translate(rx, ry); c.rotate(t * 4); c.fillStyle = '#f4f0e4'; c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.fill();
+          c.fillStyle = '#2a2a30'; for (let i = 0; i < 6; i++) { c.rotate(TAU / 6); c.fillRect(rr * 0.35, -rr * 0.12, rr * 0.5, rr * 0.24); } c.beginPath(); c.arc(0, 0, rr * 0.25, 0, TAU); c.fill(); c.restore();
+        }
+        c.restore();
+        c.font = `${S * 0.16}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        for (const n of notes) { const a = f * Math.min(1, n.age * 2) * (1 - sm(2.5, 3.5, n.age)); if (inLogo(A, n.x, n.y, 1)) continue; c.save(); c.translate(n.x, n.y); c.rotate(n.r); c.fillStyle = `rgba(255,210,240,${a})`; c.fillText(n.k, 0, 0); c.restore(); c.globalCompositeOperation = 'lighter'; glow(c, n.x, n.y, S * 0.12, '#ff8ad0', 0.3 * a); c.globalCompositeOperation = 'source-over'; }
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Kung Fu Panda 4 — the Dragon Warrior in his stance on a cliff-top ---------- */
+  function paintPanda(c, x, y, H) { // faces +x, horse stance, palm thrust forward
+    const X = u => x + u * H, Y = v => y - v * H, BLK = ['#2a2a2e', '#141416', '#050506'], WHT = ['#ffffff', '#ece8e0', '#b8b0a4'];
+    const blob = (cx, cy, rx, ry, cols, rot = 0) => { const P = c => c.ellipse(X(cx), Y(cy), rx * H, ry * H, rot, 0, TAU); fillP(c, P, rad(c, X(cx - rx * 0.3), Y(cy + ry * 0.35), 0, Math.max(rx, ry) * H * 1.3, cols)); inner(c, P, 'rgba(0,0,0,0.35)', H * 0.04, -H * 0.012, -H * 0.02); inner(c, P, 'rgba(255,200,110,0.6)', H * 0.012, -H * 0.006, H * 0.004); return P; };
+    // legs in a wide stance, shorts
+    const lg = (a, b, w) => { const P = limb(c, [X(a[0]), Y(a[1])], [X(b[0]), Y(b[1])], w * H, w * 0.85 * H, BLK); inner(c, P, 'rgba(255,200,110,0.5)', H * 0.01, -H * 0.006, 0); };
+    lg([-0.12, 0.3], [-0.24, 0.04], 0.09); lg([0.12, 0.3], [0.24, 0.04], 0.09);
+    blob(-0.26, 0.03, 0.09, 0.04, BLK); blob(0.26, 0.03, 0.09, 0.04, BLK);
+    blob(0, 0.36, 0.25, 0.2, WHT); // round belly
+    const shorts = c => { c.moveTo(X(-0.25), Y(0.3)); c.quadraticCurveTo(X(0), Y(0.36), X(0.25), Y(0.3)); c.lineTo(X(0.27), Y(0.18)); c.lineTo(X(0.06), Y(0.2)); c.lineTo(X(0), Y(0.26)); c.lineTo(X(-0.06), Y(0.2)); c.lineTo(X(-0.27), Y(0.18)); c.closePath(); };
+    fillP(c, shorts, lin(c, X(-0.27), 0, X(0.27), 0, ['#6a3a12', '#c87a30', '#8a4a18'])); inner(c, shorts, 'rgba(40,20,0,0.5)', H * 0.02, 0, -H * 0.01);
+    c.fillStyle = '#e8a040'; c.fillRect(X(-0.24), Y(0.32), H * 0.48, H * 0.03);
+    // arms: one thrust forward with the palm out, one drawn back; black shoulder band
+    blob(0, 0.55, 0.22, 0.08, BLK);
+    const arm = (a, b, w) => { const P = limb(c, [X(a[0]), Y(a[1])], [X(b[0]), Y(b[1])], w * H, w * 0.8 * H, BLK); inner(c, P, 'rgba(255,200,110,0.5)', H * 0.01, -H * 0.006, H * 0.004); };
+    arm([0.15, 0.55], [0.42, 0.56], 0.065); blob(0.46, 0.58, 0.045, 0.06, BLK);
+    arm([-0.15, 0.55], [-0.28, 0.42], 0.065); blob(-0.3, 0.4, 0.05, 0.05, BLK);
+    // head: ears, eye patches, the eyes, nose
+    blob(-0.12, 0.85, 0.06, 0.06, BLK); blob(0.13, 0.85, 0.06, 0.06, BLK);
+    blob(0.02, 0.72, 0.17, 0.15, WHT);
+    for (const sd of [-1, 1]) {
+      fillP(c, c => c.ellipse(X(0.02 + sd * 0.07), Y(0.74), H * 0.045, H * 0.06, sd * -0.5, 0, TAU), '#141416');
+      c.fillStyle = '#2a6a2a'; c.beginPath(); c.arc(X(0.03 + sd * 0.065), Y(0.745), H * 0.018, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(X(0.025 + sd * 0.065), Y(0.75), H * 0.007, 0, TAU); c.fill();
+    }
+    c.fillStyle = '#141416'; c.beginPath(); c.ellipse(X(0.03), Y(0.68), H * 0.03, H * 0.018, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#141416'; c.lineWidth = H * 0.008; c.beginPath(); c.moveTo(X(0.0), Y(0.645)); c.quadraticCurveTo(X(0.03), Y(0.625), X(0.07), Y(0.645)); c.stroke();
+  }
+  def('panda', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, H = g.ch * 0.42, x = sideX(g, s, 0.31), rw = g.W * 0.34, rh = g.ch * 0.14, y = g.bot - rh * 0.55;
+        const ridge = art('cliff', rw, rh, (c, w, h) => paintRidge(c, w, h, 251)), po = art('po', H * 1.1, H * 1.0, c => paintPanda(c, H * 0.5, H * 0.96, H));
+        const breathe = 1 + Math.sin(t * 2) * 0.008;
+        c.globalAlpha = f; c.drawImage(ridge, x - rw / 2, g.bot - rh, rw, rh);
+        c.save(); c.translate(x, y); c.scale(-s * breathe, breathe); c.drawImage(po, -H * 0.5, -H * 0.96, H * 1.1, H * 1.0); c.restore();
+        c.globalCompositeOperation = 'lighter'; glow(c, x - s * 0.46 * H, y - 0.58 * H, H * 0.25, '#ffcf5a', (0.25 + 0.15 * Math.sin(t * 3)) * f); c.globalCompositeOperation = 'source-over'; // chi in the palm
+        c.globalAlpha = 1;
+      },
+    };
+  });
+
+  /* ---------- Lilo & Stitch — Stitch on the sand at sunset, strumming a ukulele ---------- */
+  function paintStitch(c, x, y, H) { // sitting, faces us; y = sand
+    const X = u => x + u * H, Y = v => y - v * H, FUR = ['#7ab0f0', '#3a78d0', '#1a3a8a'], rim = 'rgba(255,160,90,0.75)';
+    const blob = (cx, cy, rx, ry, cols, rot = 0) => { const P = c => c.ellipse(X(cx), Y(cy), rx * H, ry * H, rot, 0, TAU); fillP(c, P, rad(c, X(cx - rx * 0.3), Y(cy + ry * 0.35), 0, Math.max(rx, ry) * H * 1.3, cols)); inner(c, P, 'rgba(0,10,40,0.45)', H * 0.04, H * 0.012, -H * 0.02); inner(c, P, rim, H * 0.015, -H * 0.008, H * 0.004); return P; };
+    blob(-0.16, 0.06, 0.11, 0.06, FUR); blob(0.16, 0.06, 0.11, 0.06, FUR); // feet
+    blob(0, 0.24, 0.22, 0.22, FUR); blob(0, 0.22, 0.13, 0.15, ['#d8ecff', '#9ac4f0', '#5a8ac8']); // body, pale belly
+    // ears: wide, notched, pink inside
+    for (const sd of [-1, 1]) {
+      const E = c => { c.moveTo(X(sd * 0.18), Y(0.66)); c.quadraticCurveTo(X(sd * 0.42), Y(0.82), X(sd * 0.6), Y(0.62)); c.lineTo(X(sd * 0.52), Y(0.6)); if (sd < 0) { c.lineTo(X(-0.5), Y(0.66)); c.lineTo(X(-0.46), Y(0.6)); } c.quadraticCurveTo(X(sd * 0.36), Y(0.54), X(sd * 0.18), Y(0.56)); c.closePath(); };
+      fillP(c, E, lin(c, X(sd * 0.18), 0, X(sd * 0.6), 0, FUR)); inner(c, E, rim, H * 0.015, -H * 0.008, H * 0.006);
+      fillP(c, c => { c.moveTo(X(sd * 0.22), Y(0.63)); c.quadraticCurveTo(X(sd * 0.4), Y(0.74), X(sd * 0.52), Y(0.63)); c.quadraticCurveTo(X(sd * 0.36), Y(0.6), X(sd * 0.22), Y(0.6)); c.closePath(); }, lin(c, X(sd * 0.2), 0, X(sd * 0.5), 0, ['#c85a8a', '#f09ac0']));
+    }
+    blob(0, 0.58, 0.24, 0.17, FUR); // head
+    for (const sd of [-1, 1]) { // big dark eyes
+      c.beginPath(); c.ellipse(X(sd * 0.1), Y(0.62), H * 0.07, H * 0.06, sd * 0.3, 0, TAU); c.fillStyle = rad(c, X(sd * 0.1), Y(0.62), 0, H * 0.07, ['#3a2a3a', '#0a0610']); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(X(sd * 0.1 - 0.025), Y(0.645), H * 0.016, 0, TAU); c.fill();
+    }
+    c.fillStyle = rad(c, X(-0.01), Y(0.545), 0, H * 0.05, ['#5a4a7a', '#1a1430']); c.beginPath(); c.ellipse(X(0), Y(0.54), H * 0.06, H * 0.035, 0, 0, TAU); c.fill(); // nose
+    c.strokeStyle = '#0a0a20'; c.lineWidth = H * 0.01; c.beginPath(); c.moveTo(X(-0.12), Y(0.49)); c.quadraticCurveTo(X(0), Y(0.44), X(0.12), Y(0.49)); c.stroke(); // grin
+    // the ukulele, strummed
+    const uke = c => { c.ellipse(X(0.03), Y(0.24), H * 0.1, H * 0.075, -0.4, 0, TAU); c.moveTo(X(-0.06), Y(0.3)); c.ellipse(X(-0.05), Y(0.3), H * 0.07, H * 0.055, -0.4, 0, TAU); };
+    fillP(c, uke, lin(c, X(-0.1), Y(0.35), X(0.12), Y(0.15), ['#e8b070', '#b8742a', '#7a4410'])); inner(c, uke, 'rgba(60,20,0,0.5)', H * 0.015, 0, -H * 0.01);
+    c.fillStyle = '#2a1404'; c.beginPath(); c.arc(X(0.01), Y(0.26), H * 0.022, 0, TAU); c.fill();
+    c.strokeStyle = '#4a2808'; c.lineWidth = H * 0.03; c.beginPath(); c.moveTo(X(-0.08), Y(0.32)); c.lineTo(X(-0.3), Y(0.44)); c.stroke();
+    blob(-0.2, 0.36, 0.06, 0.05, FUR); blob(0.1, 0.22, 0.06, 0.05, FUR); // paws on the neck and strings
+  }
+  def('stitch', (A, o) => {
+    const s = sideOf(o); let t = 0; const art = Art(A);
+    return {
+      update(dt) { t += dt; },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, H = g.ch * 0.3, x = g.W * (s < 0 ? 0.22 : 0.78), y = g.bot - g.ch * 0.035;
+        const sand = art('sand', g.W * 0.4, g.ch * 0.1, (c, w, h) => { c.fillStyle = lin(c, 0, 0, 0, h, ['#c88a5a', '#7a4a2a', '#3a2214']); c.beginPath(); c.moveTo(0, h * 0.2); c.quadraticCurveTo(w * 0.6, h * 0.1, w, h * 0.7); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill(); speckle(c, rng(257), 0, h * 0.2, w, h * 0.8, 400, ['rgba(255,220,170,0.3)', 'rgba(40,20,10,0.3)'], 0.4, 1.2); });
+        const st = art('st', H * 1.3, H * 0.9, c => paintStitch(c, H * 0.65, H * 0.86, H));
+        c.globalAlpha = f; c.save(); c.translate(s < 0 ? 0 : g.W, g.bot - g.ch * 0.1); c.scale(s < 0 ? 1 : -1, 1); c.drawImage(sand, 0, 0, g.W * 0.4, g.ch * 0.1); c.restore();
+        const bob = Math.abs(Math.sin(t * 3)) * H * 0.015;
+        c.drawImage(st, x - H * 0.65, y - H * 0.86 - bob, H * 1.3, H * 0.9);
         c.globalAlpha = 1;
       },
     };

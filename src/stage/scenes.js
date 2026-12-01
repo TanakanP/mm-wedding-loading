@@ -11,6 +11,9 @@
              split-toning (shadow / high colours, 0.5 grey = neutral), bloom, threshold, grain, vignette
      layers  optional extra particle layers (engine.js), normally empty
 ------------------------------------------------------------------- */
+  // films whose pieces must sit on opposite sides share one random side, picked per page load
+  const side = () => (Math.random() < 0.5 ? -1 : 1);
+  const SD = { pika: side(), gs: side(), tf: side(), lilo: side(), eot: side() };
   const SCENES = [
     // the blue door swings open; warm light pours out
     { id: 'notting-hill', title: 'Notting Hill', year: 1999, tint: '#3d6fb5', fx: [['door'], ['motes', { colors: ['#ffe2b0'], rate: 5, size: [3, 7], rise: 5 }]],
@@ -52,25 +55,25 @@
     { id: 'zootopia-2', title: 'Zootopia 2', year: 2025, tint: '#3fa86b', fx: [['badge'], ['motes', { colors: ['#e8ff9a', '#fff2c8'], rate: 4, size: [3, 6] }]],
       mood: { exposure: 1.08, sat: 1.2, contrast: 1.0, split: 0.3, shadow: '#4a8a7a', high: '#d0c080', bloom: 1.2, grain: 0.08, vignette: 0.5 }, layers: [] },
     // a Poké Ball wobbles, then bursts open in light and lightning
-    { id: 'detective-pikachu', title: 'Pokémon Detective Pikachu', year: 2019, tint: '#f5c400', fx: [['pokeball'], ['neonRain', { colors: ['#9fe4ff', '#ff9ad6'], rate: 120 }], ['bokehCity', { colors: ['#ff5fd2', '#4fe3ff', '#ffe14d'] }]],
+    { id: 'detective-pikachu', title: 'Pokémon Detective Pikachu', year: 2019, tint: '#f5c400', fx: [['pokeball', { side: SD.pika }], ['pikachu', { side: SD.pika }], ['neonRain', { colors: ['#9fe4ff', '#ff9ad6'], rate: 120 }], ['bokehCity', { colors: ['#ff5fd2', '#4fe3ff', '#ffe14d'] }]],
       mood: { exposure: 0.95, sat: 1.1, contrast: 1.2, split: 0.5, shadow: '#3a6a80', high: '#e0c050', bloom: 1.4, threshold: 0.42, grain: 0.14, vignette: 0.72 }, layers: [] },
     // jungle vines creep in from the edges to the drumbeat
     { id: 'jumanji', title: 'Jumanji: Welcome to the Jungle', year: 2017, tint: '#2f7d32', fx: [['vines'], ['motes', { colors: ['#d8ff7a', '#f0ff9a'], rate: 6, twinkle: true, size: [3, 6], intensity: 1.6 }]],
       mood: { exposure: 0.98, sat: 1.1, contrast: 1.05, lift: 0.04, split: 0.45, shadow: '#3a6a4a', high: '#d0b070', bloom: 1.2, grain: 0.14, vignette: 0.7 }, layers: [] },
     // the Wishing Star streaking across the sky
-    { id: 'puss-in-boots', title: 'Puss in Boots: The Last Wish', year: 2022, tint: '#e0a03a', fx: [['wishingStar'], ['stars', { depth: 0.6 }]],
+    { id: 'puss-in-boots', title: 'Puss in Boots: The Last Wish', year: 2022, tint: '#e0a03a', fx: [['wishingStar'], ['puss'], ['stars', { depth: 0.6 }]],
       mood: { exposure: 1.02, sat: 1.15, contrast: 1.05, lift: 0.03, split: 0.45, shadow: '#4a5a90', high: '#e0b060', bloom: 1.4, threshold: 0.45, grain: 0.1, vignette: 0.62 }, layers: [] },
     // "By the power of Grayskull!" lightning strikes the sword
-    { id: 'masters-of-the-universe', title: 'Masters of the Universe', year: 2026, tint: '#9b59ff', fx: [['powerSword'], ['motes', { colors: ['#cfa8ff', '#e8d6ff'], rate: 5, size: [3, 6] }]],
+    { id: 'masters-of-the-universe', title: 'Masters of the Universe', year: 2026, tint: '#9b59ff', fx: [['grayskull', { side: SD.gs }], ['powerSword', { side: SD.gs }], ['motes', { colors: ['#cfa8ff', '#e8d6ff'], rate: 5, size: [3, 6] }]],
       mood: { sat: 1.1, contrast: 1.15, split: 0.45, shadow: '#5a3a8a', high: '#c8a0e0', bloom: 1.4, threshold: 0.45, grain: 0.12, vignette: 0.7 }, layers: [] },
     // a torrent of dragon fire across the sky
     { id: 'dungeons-and-dragons', title: 'Dungeons & Dragons: Honor Among Thieves', year: 2023, tint: '#a8323a', fx: [['dragonFire'], ['d20'], ['ash', { color: '#5a4a40', rate: 6, embers: 0.6 }]],
       mood: { sat: 1.0, contrast: 1.1, lift: 0.02, split: 0.4, shadow: '#5a4a5a', high: '#d09858', bloom: 1.25, grain: 0.14, vignette: 0.66 }, layers: [] },
     // the AllSpark cube turning in 3D, crackling blue
-    { id: 'transformers', title: 'Transformers', year: 2007, tint: '#3a7bd5', fx: [['allspark'], ['ash', { color: '#707070', rate: 5, embers: 0.5 }]],
+    { id: 'transformers', title: 'Transformers', year: 2007, tint: '#3a7bd5', fx: [['robot', { side: SD.tf }], ['allspark', { side: SD.tf }], ['ash', { color: '#707070', rate: 5, embers: 0.5 }]],
       mood: { sat: 1.1, contrast: 1.25, split: 0.55, shadow: '#2f6a80', high: '#e09048', bloom: 1.3, threshold: 0.48, grain: 0.12, vignette: 0.7 }, layers: [] },
     // a dropship falls in flames… and the day resets
-    { id: 'edge-of-tomorrow', title: 'Edge of Tomorrow', year: 2014, tint: '#4ab3ff', fx: [['dropship'], ['ash', { color: '#8a8478', rate: 12, embers: 0.3 }]],
+    { id: 'edge-of-tomorrow', title: 'Edge of Tomorrow', year: 2014, tint: '#4ab3ff', fx: [['exosuit', { side: SD.eot }], ['dropship', { side: SD.eot }], ['ash', { color: '#8a8478', rate: 12, embers: 0.3 }]],
       mood: { exposure: 0.95, sat: 0.6, contrast: 1.2, lift: 0.03, split: 0.4, shadow: '#4a6a6a', high: '#b8b098', bloom: 1.0, grain: 0.22, vignette: 0.74 }, layers: [] },
     // a storm-tossed sea under the moon, a ship riding it
     { id: 'the-odyssey', title: 'The Odyssey', year: 2026, tint: '#1d5f8a', fx: [['stormSea'], ['neonRain', { colors: ['#bcd0dc', '#9fb8c8'], rate: 220, slant: -0.35, intensity: 0.7 }]],
@@ -85,7 +88,7 @@
     { id: 'coco', title: 'Coco', year: 2017, tint: '#ff8c1a', fx: [['marigoldBridge'], ['bokehCity', { colors: ['#ff9d1c', '#c060ff', '#ff5fa2'], rate: 2.6 }]],
       mood: { exposure: 1.02, sat: 1.25, contrast: 1.05, split: 0.45, shadow: '#6a4a90', high: '#f0a040', bloom: 1.4, threshold: 0.42, grain: 0.1, vignette: 0.62 }, layers: [] },
     // a Hawaiian sunset over the sea, palms swaying
-    { id: 'lilo-and-stitch', title: 'Lilo & Stitch', year: 2025, tint: '#2bb3c0', fx: [['tropicalSunset'], ['glints', { colors: ['#ffd59a', '#ffffff'], area: [0, 0.82, 1, 1], rate: 10 }]],
+    { id: 'lilo-and-stitch', title: 'Lilo & Stitch', year: 2025, tint: '#2bb3c0', fx: [['tropicalSunset', { side: SD.lilo }], ['stitch', { side: -SD.lilo }], ['glints', { colors: ['#ffd59a', '#ffffff'], area: [0, 0.82, 1, 1], rate: 10 }]],
       mood: { exposure: 1.05, sat: 1.2, contrast: 1.05, split: 0.45, shadow: '#3a7a8a', high: '#f0a860', bloom: 1.3, grain: 0.1, vignette: 0.6 }, layers: [] },
     // adamantium claws (and a katana) rip the screen
     { id: 'deadpool-and-wolverine', title: 'Deadpool & Wolverine', year: 2024, tint: '#c8102e', fx: [['clawSlash']],
@@ -103,10 +106,10 @@
     { id: 'toy-story-5', title: 'Toy Story 5', year: 2026, tint: '#3b8de0', fx: [['wallpaper']],
       mood: { exposure: 1.1, sat: 1.2, contrast: 1.0, lift: 0.02, split: 0.15, shadow: '#5a7ab0', high: '#e8d8a0', bloom: 1.1, grain: 0.06, vignette: 0.45 }, layers: [] },
     // a jump point tearing open around the logo
-    { id: 'guardians-vol-3', title: 'Guardians of the Galaxy Vol. 3', year: 2023, tint: '#ff5fa2', fx: [['hyperspace'], ['stars', { depth: 1, rate: 20 }]],
+    { id: 'guardians-vol-3', title: 'Guardians of the Galaxy Vol. 3', year: 2023, tint: '#ff5fa2', fx: [['hyperspace'], ['walkman'], ['stars', { depth: 1, rate: 20 }]],
       mood: { sat: 1.25, contrast: 1.1, split: 0.45, shadow: '#4a3a9a', high: '#f080c0', bloom: 1.5, threshold: 0.42, grain: 0.12, vignette: 0.68 }, layers: [] },
     // a golden chi dragon circling the logo
-    { id: 'kung-fu-panda-4', title: 'Kung Fu Panda 4', year: 2024, tint: '#e86a8a', fx: [['chiDragon'], ['petalsFall', { rate: 2.5 }]],
+    { id: 'kung-fu-panda-4', title: 'Kung Fu Panda 4', year: 2024, tint: '#e86a8a', fx: [['panda'], ['chiDragon'], ['petalsFall', { rate: 2.5 }]],
       mood: { exposure: 1.03, sat: 1.15, contrast: 1.05, split: 0.45, shadow: '#7a3a3a', high: '#f0c060', bloom: 1.35, grain: 0.1, vignette: 0.62 }, layers: [] },
     // Katie's marker doodles drawing themselves
     { id: 'mitchells-vs-machines', title: 'The Mitchells vs. the Machines', year: 2021, tint: '#ff6ad5', fx: [['doodle']],
