@@ -1000,6 +1000,7 @@ import { HEROES } from './heroes.js';
     const sc = SCENES[i];
     cur = { i, sc, t: 0, dur: R(cfg.durMin, cfg.durMax), acc: sc.layers.map(() => 0), tag: {}, capShown: false };
     cur.fx = (sc.fx || []).map(e => makeFx(e, sc));
+    picker.mark(i);
     fxs.push(...cur.fx);
     // some drifting layers (clouds, ships) start already spread across the screen
     sc.layers.forEach(L => { for (let k = 0; k < (L.prefill || 0); k++) { const p = spawn(L, cur.tag); if (p) { p.x = R(0.05, 0.95) * W; p.pre = true; p.age = -R(0, 1.5); } } });
@@ -1040,7 +1041,7 @@ import { HEROES } from './heroes.js';
 
     // scheduling
     if (cur) {
-      if (!paused) cur.t += dt;
+      cur.t = paused ? Math.min(cur.t + dt, Math.max(cur.t, cur.dur - 3.6)) : cur.t + dt; // held: runs on, but never reaches its end
       const emit = smooth(0, 2.5, cur.t) * (cur.t < cur.dur - 3.5 ? 1 : 0);
       const u = cur.t / cur.dur, inPh = ph => !ph || (u >= ph[0] && u <= ph[1]);
       for (const f of cur.fx) if (f.phase) f.ending = !inPh(f.phase);
@@ -1130,12 +1131,32 @@ import { HEROES } from './heroes.js';
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
   window.addEventListener('click', toggleFull);
+
+  /* ---------- scene picker: a tab top-left that opens a list of every film on hover ----------
+     Picking a film jumps straight to it and holds it (Space resumes the rotation). */
+  const picker = (() => {
+    const el = document.createElement('nav'); el.className = 'picker';
+    el.innerHTML = '<div class="picker-tab">Scenes</div><div class="picker-head"><span class="picker-state"></span></div><ol class="picker-list"></ol>';
+    const list = el.querySelector('.picker-list'), state = el.querySelector('.picker-state');
+    SCENES.forEach((sc, i) => {
+      const li = document.createElement('li'); li.dataset.i = i;
+      li.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span>${sc.title}<span class="y">${sc.year}</span>`;
+      li.addEventListener('click', () => { if (cur && cur.i === i) return; end(0.3); gap = Math.min(gap, 0.3); pendingIndex = i; paused = true; refresh(); });
+      list.appendChild(li);
+    });
+    el.addEventListener('click', e => e.stopPropagation()); // don't toggle full screen
+    el.addEventListener('mousedown', e => e.stopPropagation());
+    state.addEventListener('click', () => { paused = !paused; refresh(); });
+    function refresh() { state.textContent = paused ? 'Holding this film · click to resume rotation' : 'Rotating · click to hold this film'; el.classList.toggle('holding', paused); }
+    document.body.appendChild(el); refresh();
+    return { mark(i) { for (const li of list.children) li.classList.toggle('on', +li.dataset.i === i); refresh(); }, refresh };
+  })();
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 'f') toggleFull();
     else if (k === 'arrowright' || k === 'n') jump(1);
     else if (k === 'arrowleft' || k === 'p') jump(-1);
-    else if (k === ' ') { paused = !paused; e.preventDefault(); }
+    else if (k === ' ') { paused = !paused; picker.refresh(); e.preventDefault(); }
     else if (k === 'c') { cfg.caption = !cfg.caption; if (!cfg.caption) capEl.classList.remove('show'); else if (cur && cur.t > 1.2 && cur.t < cur.dur - 3) { cur.capShown = true; capEl.classList.add('show'); } }
     else if (k === 'l') { cfg.letterbox = !cfg.letterbox; body.classList.toggle('nobars', !cfg.letterbox); resize(); }
     showUI();
