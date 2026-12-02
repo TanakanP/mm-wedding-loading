@@ -62,9 +62,11 @@ function loop(now) {
   let dt = (now - last) / 1000; last = now;
   if (!(dt > 0)) return;      // duplicate timestamp
   if (dt > 0.1) dt = 0.1;     // tab was hidden / long hiccup: never jump
+  // quality first: a resolution change resizes (and so wipes) both canvases, which must happen
+  // BEFORE this frame is drawn — resizing after the render put one black frame on screen each time
+  trackQuality(dt);
   if (lab) lab.update(dt); else stage.frame(dt);
   gpu.render(dt);
-  trackQuality(dt);
   if (stage.cfg.debug) stage.stats.extra = ` · ${gpu.info()} · q ${Q.scale.toFixed(2)}`;
 }
 requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });

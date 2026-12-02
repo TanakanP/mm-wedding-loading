@@ -339,15 +339,20 @@
     c.fillStyle = lin(c, x - fr, y0 - fr, x + fr, y0, ['#28344a', '#3c4a62', '#1a2232']); c.fill();
     paintFanBars(c, x, y0, fr, w);
     // a London street-name plate on the wall above the door
-    const sw = w * 1.85, sh = w * 0.4, sx0 = x - sw / 2, sy0 = y0 - fr - w * 0.72;
+    const sw = w * 2.3, sh = w * 0.4, sx0 = x - sw / 2, sy0 = y0 - fr - w * 0.72;
     const plate = c => { const r = sh * 0.08; c.moveTo(sx0 + r, sy0); c.arcTo(sx0 + sw, sy0, sx0 + sw, sy0 + sh, r); c.arcTo(sx0 + sw, sy0 + sh, sx0, sy0 + sh, r); c.arcTo(sx0, sy0 + sh, sx0, sy0, r); c.arcTo(sx0, sy0, sx0 + sw, sy0, r); c.closePath(); };
     drop(c, plate, 'rgba(0,0,0,0.5)', w * 0.03, w * 0.01, w * 0.02);
     fillP(c, plate, lin(c, sx0, sy0, sx0 + sw, sy0 + sh, ['#ffffff', '#ecebe6', '#d6d4cc']));
     c.strokeStyle = '#141414'; c.lineWidth = sh * 0.05; c.strokeRect(sx0 + sh * 0.08, sy0 + sh * 0.08, sw - sh * 0.16, sh - sh * 0.16);
     c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.font = `700 ${sh * 0.36}px Inter, "Helvetica Neue", Arial, sans-serif`;
     if (c.letterSpacing !== undefined) c.letterSpacing = `${sh * 0.02}px`;
-    c.font = `700 ${sh * 0.32}px Inter, "Helvetica Neue", Arial, sans-serif`; c.fillText('NOTTING HILL', x - sh * 0.38, sy0 + sh * 0.52);
-    c.fillStyle = '#c81e1e'; c.font = `700 ${sh * 0.3}px Inter, "Helvetica Neue", Arial, sans-serif`; c.fillText('W11', sx0 + sw - sh * 0.5, sy0 + sh * 0.53);
+    // the couple's own street: name in black, the wedding date in red where the postcode would be
+    const SF = px => `700 ${px}px Inter, "Helvetica Neue", Arial, sans-serif`, pad = sh * 0.3, gap = sh * 0.35;
+    c.font = SF(sh * 0.28); const codeW = c.measureText('DEC05').width;
+    const codeX = sx0 + sw - pad - codeW / 2, nameRoom = sw - pad * 2 - codeW - gap;
+    c.font = SF(sh * 0.32); const nameS = Math.min(1, nameRoom / c.measureText('NISHIMURA HILL').width);
+    c.font = SF(sh * 0.32 * nameS); c.fillText('NISHIMURA HILL', sx0 + pad + nameRoom / 2, sy0 + sh * 0.52);
+    c.fillStyle = '#c81e1e'; c.font = SF(sh * 0.28); c.fillText('DEC05', codeX, sy0 + sh * 0.53);
     if (c.letterSpacing !== undefined) c.letterSpacing = '0px';
     for (const sx of [sx0 + sh * 0.04, sx0 + sw - sh * 0.04]) { c.fillStyle = '#9a9a96'; c.beginPath(); c.arc(sx, sy0 + sh / 2, sh * 0.025, 0, TAU); c.fill(); }
     // steps and railings
@@ -437,11 +442,42 @@
     c.restore();
     c.strokeStyle = 'rgba(5,14,32,0.9)'; c.lineWidth = Math.max(1, w * 0.012); c.strokeRect(0, 0, w, h);
   }
+  /* ---------- the monogram's heartbeat (Notting Hill): every 8–12 s a "ba-dum" — styles.css plays the pulse,
+     aura and the spark where the T threads through the N (.fx-spark); here we time it and, on the second
+     beat, spray a few warm GPU sparks from that crossing so they bloom out past the gold strokes ---------- */
+  def('heartbeat', (A, o) => {
+    const mark = document.querySelector('.mark'), logo = document.querySelector('.logo');
+    const CROSS = [(705 + 30) / 1290, (497 + 30) / 1150]; // the crossing, as a fraction of the logo's viewBox
+    let t = 0, next = o.first ?? R(3.5, 5), sparkAt = -1, clearAt = -1;
+    const beat = () => { mark.classList.remove('beat'); void mark.offsetWidth; mark.classList.add('beat'); };
+    return {
+      update(dt) {
+        t += dt;
+        if (this.ending) { if (clearAt > 0) { mark.classList.remove('beat'); clearAt = -1; } return; }
+        if (t >= next && this.fa > 0.95) { beat(); sparkAt = t + 0.4; clearAt = t + 2.8; next = t + R(o.every?.[0] ?? 8, o.every?.[1] ?? 12); }
+        if (sparkAt > 0 && t >= sparkAt) {
+          sparkAt = -1;
+          const r = logo.getBoundingClientRect();
+          A.burst(r.left + r.width * CROSS[0], r.top + r.height * CROSS[1], { c: ['#ffe2b0', '#ffb3c8', '#fff4dc'], n: [24, 34], speed: [140, 380], g: -40, drag: 2.2, life: [0.6, 1.3], size: [5, 11] });
+        }
+        if (clearAt > 0 && t >= clearAt) { mark.classList.remove('beat'); clearAt = -1; }
+      },
+      draw() {},
+    };
+  });
+
   def('door', (A, o) => {
     const s = sideOf(o); let t = 0; const art = Art(A);
     const motes = Array.from({ length: 24 }, () => ({ u: Math.random(), v: Math.random(), sp: R(0.012, 0.04), ph: R(0, TAU), r: R(1.2, 2.8) }));
+    // once fully open, gusts of wind catch the door: it swings back a little and settles, wobbling on its hinges
+    let gustAt = R(7.2, 8), gustT = -1, gustA = 0;
+    const sway = () => (gustT < 0 ? 0 : gustA * Math.exp(-gustT / 1.6) * Math.sin(TAU * gustT / 2) * Math.min(1, gustT * 6));
     return {
-      update(dt) { t += dt; for (const m of motes) { m.u = (m.u + m.sp * dt) % 1; m.ph += dt * 0.7; } },
+      update(dt) {
+        t += dt; for (const m of motes) { m.u = (m.u + m.sp * dt) % 1; m.ph += dt * 0.7; }
+        if (gustT >= 0) gustT += dt;
+        if (t >= gustAt) { gustT = 0; gustA = R(0.26, 0.36); gustAt = t + R(4.5, 7.5); }
+      },
       draw() {
         const g = G(A), c = pen(A), f = this.fa, K = g.K;
         const h = g.ch * 0.6, w = h * 0.44, x = sideX(g, s, 0.3), yb = g.bot - g.ch * 0.07, x0 = x - w / 2, y0 = yb - h, fr = w / 2;
@@ -460,19 +496,26 @@
         c.save(); c.beginPath(); c.moveTo(x0, yb); c.lineTo(x0, y0); c.lineTo(x0 + w, y0); c.lineTo(x0 + w, yb); c.closePath(); c.clip();
         c.globalAlpha = f * Math.min(1, open * 1.6); c.drawImage(hall, bx0, by0, bw, bh); c.restore();
         c.globalAlpha = f * (0.3 + 0.7 * open); c.drawImage(fan, bx0, by0, bw, bh);
-        // the leaf: hinged on the outer side, drawn in vertical strips that shrink with distance
-        const ang = open * 1.25, cs = Math.cos(ang), sn = Math.sin(ang), hingeLeft = s < 0, hx = hingeLeft ? x0 : x0 + w, hd = hingeLeft ? 1 : -1;
-        const PX = u => hx + hd * u * w * cs, KV = u => 1 - 0.14 * sn * u, N = 22, iw = leaf.width;
+        // the leaf: hinged on the outer side, swinging INTO the hall. Seen in perspective from the street
+        // (eye level at the hall's vanishing point), its free edge recedes: it shrinks toward the eye line,
+        // so the top edge slopes down and the bottom edge lifts off the step, and it slides toward the centre.
+        const ang = open * 1.25 - sway() + 0.015 * Math.sin(t * 0.9) * open, cs = Math.cos(ang), sn = Math.sin(ang), hingeLeft = s < 0, hx = hingeLeft ? x0 : x0 + w, hd = hingeLeft ? 1 : -1;
+        const eye = y0 + h * 0.5, PK = u => 1 / (1 + 0.75 * sn * u); // depth u·sin(angle) → perspective scale
+        const PX = u => x + (hx + hd * u * w * cs - x) * PK(u), TOP = u => eye + (y0 - eye) * PK(u), BOT = u => eye + (yb - eye) * PK(u);
+        const N = 48, iw = leaf.width, ih = leaf.height, sw = iw / N;
+        c.save(); c.beginPath(); c.rect(x0, y0 - fr, w, h + fr); c.clip(); // inside the house: never past the frame
         c.globalAlpha = f;
-        for (let i = 0; i < N; i++) {
-          const u0 = i / N, u1 = (i + 1) / N, k = KV((u0 + u1) / 2), a = PX(u0), b = PX(u1), dxs = Math.min(a, b), dw = Math.abs(b - a) + 0.6;
-          const src = hingeLeft ? u0 : 1 - u1;
-          c.drawImage(leaf, src * iw, 0, iw / N, leaf.height, dxs, y0 + h * (1 - k) / 2, dw, h * k);
+        for (let i = 0; i < N; i++) { // each strip sheared so its top follows the receding edge (no stair-steps)
+          const u0 = i / N, u1 = (i + 1) / N, um = (u0 + u1) / 2, a = PX(u0), b = PX(u1), uL = a < b ? u0 : u1, uR = a < b ? u1 : u0;
+          const src = hingeLeft ? u0 : 1 - u1, dw = Math.abs(b - a) + 0.6;
+          c.save(); c.transform(dw / sw, (TOP(uR) - TOP(uL)) / sw, 0, (BOT(um) - TOP(um)) / ih, Math.min(a, b), TOP(uL));
+          c.drawImage(leaf, src * iw, 0, sw, ih, 0, 0, sw, ih); c.restore();
         }
-        if (sn > 0.02) { // turning away from the street: darker, its edge showing
-          c.fillStyle = `rgba(0,4,14,${0.45 * sn * f})`; c.beginPath(); c.moveTo(hx, y0); c.lineTo(PX(1), y0 + h * (1 - KV(1)) / 2); c.lineTo(PX(1), y0 + h * (1 + KV(1)) / 2); c.lineTo(hx, yb); c.closePath(); c.fill();
-          const ex = PX(1), et = w * 0.06 * sn * hd; c.fillStyle = `rgba(14,36,74,${f})`; c.fillRect(Math.min(ex, ex + et), y0 + h * (1 - KV(1)) / 2, Math.abs(et), h * KV(1));
+        if (sn > 0.02) { // turning away from the street light: darker, its inner edge catching the hall light
+          c.fillStyle = `rgba(0,4,14,${0.5 * sn * f})`; c.beginPath(); c.moveTo(hx, y0); c.lineTo(PX(1), TOP(1)); c.lineTo(PX(1), BOT(1)); c.lineTo(hx, yb); c.closePath(); c.fill();
+          const ex = PX(1), et = w * 0.06 * sn * hd * PK(1); c.fillStyle = `rgba(255,214,150,${0.55 * f})`; c.fillRect(Math.min(ex, ex + et), TOP(1), Math.abs(et), BOT(1) - TOP(1));
         }
+        c.restore();
         // light pouring out toward the centre
         if (open > 0.01) {
           c.globalCompositeOperation = 'lighter';
@@ -4161,7 +4204,7 @@
         // papel picado strung across the top, fluttering
         const fw = g.ch * 0.075, fh = fw * 1.25, flags = PAPEL.map((col, i) => art('pp' + i, fw, fh, (c, w, h) => paintPapel(c, w, h, col, 270 + i)));
         for (const [row, y0, sag] of [[0, 0.0, 0.035], [1, 0.035, 0.05]]) {
-          const n = Math.ceil(g.W / (fw * 1.25)), P = u => [u * g.W, g.top + g.ch * (y0 + sag * 4 * u * (1 - u))];
+          const n = Math.ceil(g.W / (fw * 1.25)), P = u => [u * g.W, g.top + g.ch * ((A.BAR ? 0 : 0.07) + y0 + sag * 4 * u * (1 - u))]; // full screen: hang below the studio line
           c.strokeStyle = `rgba(240,230,210,${0.6 * f})`; c.lineWidth = 1.2 * K; c.beginPath(); for (let i = 0; i <= 40; i++) { const [px, py] = P(i / 40); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
           for (let i = 0; i < n; i++) {
             const u = (i + 0.5 + row * 0.5) / n, [px, py] = P(u); if (inLogo(A, px, py + fh * 0.5, 0.92)) continue;

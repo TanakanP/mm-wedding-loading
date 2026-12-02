@@ -6,7 +6,7 @@
    Keys:  F / click  full screen      → / N  next film     ← / P  previous
           Space  hold current film     C  caption on/off    L  letterbox on/off
    URL:   ?movie=<id or number>  ?dur=25  ?min=20&max=30  ?caption=0
-          ?letterbox=0  ?scale=1.35  ?density=1  ?debug
+          ?letterbox=1  ?scale=1.35  ?density=1  ?debug
 ------------------------------------------------------------------- */
 import { SHAPES, ShapeUtil as U } from './shapes.js';
 import { SCENES } from './scenes.js';
@@ -15,7 +15,7 @@ import { HEROES } from './heroes.js';
   const qs = new URLSearchParams(location.search);
   export const cfg = {
     durMin: +(qs.get('min') || 20), durMax: +(qs.get('max') || 30),
-    caption: qs.get('caption') !== '0', letterbox: qs.get('letterbox') !== '0',
+    caption: qs.get('caption') !== '0', letterbox: qs.get('letterbox') === '1',
     start: qs.get('movie'), debug: qs.has('debug'),
     scale: +(qs.get('scale') || 1.35), // overall size of the film props
     density: +(qs.get('density') || 1), // overall particle count
@@ -929,7 +929,7 @@ import { HEROES } from './heroes.js';
       return {
         update(dt) { time += dt; },
         draw() {
-          const n = Math.max(8, Math.round(W / (95 * K))), sag = 46 * K, y0 = BAR + 8 * K, size = 66 * K;
+          const n = Math.max(8, Math.round(W / (95 * K))), sag = 46 * K, y0 = (BAR || H * 0.07) + 8 * K, size = 66 * K;
           const drop = (1 - smooth(0, 1, this.fa)) * -size * 1.6; // slides down on enter, up on exit
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 0.9 * this.fa;
           ctx.beginPath();
@@ -996,6 +996,37 @@ import { HEROES } from './heroes.js';
     const i = bag.pop(); history.push(i); hpos = history.length - 1; return i;
   }
 
+  /* ---------- the hashtag ----------
+     It takes on each film's poster lettering: font = { family, style, weight, size, spacing, case }.
+     Between films it changes like a projector changing reels: a few frames of jitter, slip and colour
+     fringing (styles.css .reel), with the new lettering cut in mid-glitch. */
+  const tagEl = $('.hashtag'), tagText = $('.tag-text');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const REEL_SWAP = 0.1, REEL_DUR = 0.36; // seconds: when the font is cut in, and the whole glitch (match .reel in styles.css)
+  let reel = null, tagShown = false;
+  function applyFont(f = {}) {
+    const vars = { family: f.family, style: f.style, weight: f.weight, size: f.size, spacing: f.spacing, case: f.case };
+    for (const [k, v] of Object.entries(vars)) v == null ? tagText.style.removeProperty(`--tag-${k}`) : tagText.style.setProperty(`--tag-${k}`, String(v));
+  }
+  function tagTransition(f) {
+    // the first film: the intro animation brings it in; reduced motion: a straight cut
+    if (!tagShown || calm.matches) { tagShown = true; reel = null; tagEl.classList.remove('reel'); applyFont(f); return; }
+    if (reel) applyFont(reel.f); // a glitch still running: land it first
+    tagEl.classList.remove('reel'); void tagText.offsetWidth; tagEl.classList.add('reel'); // (re)start the CSS animation
+    reel = { t: 0, f, swapped: false };
+  }
+  function stepReel(dt) { // timed on the show's clock, so it never drifts from the frames around it
+    if (!reel) return;
+    reel.t += dt;
+    if (!reel.swapped && reel.t >= REEL_SWAP) { reel.swapped = true; applyFont(reel.f); }
+    if (reel.t >= REEL_DUR) { reel = null; tagEl.classList.remove('reel'); }
+  }
+
+
+  // each film's props on the monogram (index.html .props > .prop[data-film]); null takes them all off
+  const props = [...document.querySelectorAll('.props .prop')];
+  const setProps = id => { for (const g of props) g.classList.toggle('on', g.dataset.film === id); };
+
   function begin(i) {
     const sc = SCENES[i];
     cur = { i, sc, t: 0, dur: R(cfg.durMin, cfg.durMax), acc: sc.layers.map(() => 0), tag: {}, capShown: false };
@@ -1008,7 +1039,10 @@ import { HEROES } from './heroes.js';
     hooks.onScene(sc);
     capTitle.textContent = sc.title;
     capMeta.textContent = `Reel ${String(i + 1).padStart(2, '0')} / ${SCENES.length}  ·  ${sc.year}`;
-    leak();
+    const dir = sign();
+    hooks.onCut(dir);           // the light leak sweeps across…
+    tagTransition(sc.font);      // …and the hashtag jumps to this film's lettering like a reel change
+    setProps(sc.id);
   }
   function end(nextGap = 1.4) {
     if (!cur) return;
@@ -1016,7 +1050,8 @@ import { HEROES } from './heroes.js';
     for (const f of cur.fx) { f.ending = true; f.done = true; }
     centerEl.classList.remove('glitch');
     capEl.classList.remove('show');
-    cur = null; gap = nextGap;
+    setProps(null);
+    cur = null; gap = nextGap;   // the hashtag keeps this film's lettering until the next film's reel change
   }
   function jump(dir) {
     end(0.5); gap = Math.min(gap, 0.5);
@@ -1030,7 +1065,6 @@ import { HEROES } from './heroes.js';
 
   /* hooks the GPU side listens to */
   export const hooks = { onCut: () => {}, onScene: () => {} };
-  function leak() { hooks.onCut(sign()); }
 
   /* ---------- main loop ---------- */
   let fpsT = 0, fpsN = 0, fps = 0;
@@ -1038,6 +1072,7 @@ import { HEROES } from './heroes.js';
   /* advance and draw one frame; dt is already clamped by the main loop */
   export function frame(dt) {
     T += dt;
+    stepReel(dt);
 
     // scheduling
     if (cur) {

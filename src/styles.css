@@ -43,7 +43,37 @@ body.nobars .center { top: 0; bottom: 0; }
 }
 @keyframes flare { 0%, 100% { opacity: calc(var(--flare-opacity) * 0.25); transform: translate(-50%, -50%) scaleX(0.7); } 50% { opacity: var(--flare-opacity); transform: translate(-50%, -50%) scaleX(1); } }
 
-.mark { position: relative; animation: markIn 3.4s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.mark { position: relative; isolation: isolate; animation: markIn 3.4s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+/* heartbeat (Notting Hill, heroes.js `heartbeat`): .beat on .mark = a "ba-dum" double pulse — the logo swells twice
+   (the `scale` property, so markIn's transform is untouched), a small rose-gold aura glows behind its heart, on the second
+   beat a spark fires where the T threads through the N (.fx-spark in .props) */
+.aura { /* centred on the crossing (705,497 in the logo's -30 -30 1290 1150 viewBox) */
+  position: absolute; left: 56.98%; top: 45.83%; width: 34%; aspect-ratio: 1; translate: -50% -50%;
+  z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255, 196, 210, 0.85), rgba(255, 160, 186, 0.4) 40%, rgba(255, 170, 160, 0) 100%);
+}
+.mark.beat { animation: markIn 3.4s cubic-bezier(0.2, 0.7, 0.1, 1) both, beat 1.2s ease-out; }
+.mark.beat .aura { animation: aura 2.2s ease-out; }
+@keyframes beat { 0% { scale: 1; } 11% { scale: 1.045; } 22% { scale: 0.995; } 33% { scale: 1.035; } 60%, 100% { scale: 1; } }
+@keyframes aura { 0% { opacity: 0; transform: scale(0.6); } 11% { opacity: 0.9; transform: scale(1); } 22% { opacity: 0.45; transform: scale(0.85); } 33% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.3); } }
+/* …then the love wave: a ring of light rides out from the crossing along every stroke and is gone */
+.lovewave { opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 190, 205, 0.9)); }
+.wave-ring { transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.mark.beat .lovewave { animation: waveOn 1.9s 0.42s linear; }
+.mark.beat .wave-ring { animation: waveGrow 1.9s 0.42s cubic-bezier(0.25, 0.6, 0.35, 1); }
+@keyframes waveOn { 0% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes waveGrow { from { transform: scale(0.04); } to { transform: scale(1.05); } }
+.fx-spark > * { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.mark.beat .spk-flash { animation: spkFlash 0.9s 0.4s ease-out; }
+.mark.beat .spk-star { animation: spkStar 0.8s 0.4s ease-out; }
+.mark.beat .spk-dots { animation: spkShow 1.1s 0.4s linear; opacity: 1; }
+.spk-dots circle { opacity: 0; }
+.mark.beat .spk-dots circle { animation: spkDot 1.1s 0.4s cubic-bezier(0.1, 0.7, 0.3, 1); }
+@keyframes spkFlash { 0% { opacity: 0; transform: scale(0.2); } 15% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes spkStar { 0% { opacity: 0; transform: scale(0.1) rotate(0deg); } 20% { opacity: 1; transform: scale(1) rotate(20deg); } 100% { opacity: 0; transform: scale(0.3) rotate(70deg); } }
+@keyframes spkShow { from, to { opacity: 1; } }
+@keyframes spkDot { 0% { opacity: 1; transform: translate(0, 0) scale(1.2); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+@media (prefers-reduced-motion: reduce) { .mark.beat { animation: markIn 3.4s both; } .mark.beat .fx-spark *, .mark.beat .lovewave, .mark.beat .wave-ring { animation: none !important; } }
 /* Smoothness: nothing on the logo animates a filter or repaints the SVG.
    The breathing glow is an opacity-only layer; the sheen is a masked band moved with transform. */
 .logo {
@@ -68,11 +98,16 @@ body.nobars .center { top: 0; bottom: 0; }
 @keyframes markIn { from { opacity: 0; transform: scale(0.93); filter: blur(12px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
+/* layer above the monogram in its own coordinates (index.html .props): the heartbeat spark, and any per-film prop */
+.props { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
 .hashtag {
+  --tag-base: clamp(18px, 3.7vmin, 54px);
   position: relative; margin-top: 4.4vmin;
   display: flex; align-items: center; gap: 2.4vmin;
+  /* the default lettering; each film's own (scenes.js `font`) is set per layer below */
   font-family: var(--serif); font-style: italic; font-weight: 400;
-  font-size: clamp(18px, 3.7vmin, 54px); letter-spacing: 0.035em; color: #f4e6c8;
+  font-size: var(--tag-base); letter-spacing: 0.035em; color: #f4e6c8;
   text-shadow: 0 0 18px rgba(240, 200, 130, 0.35), 0 2px 10px rgba(0, 0, 0, 0.6);
   animation: rise 2.6s 1.3s cubic-bezier(0.2, 0.7, 0.1, 1) both;
 }
@@ -81,6 +116,26 @@ body.nobars .center { top: 0; bottom: 0; }
   background: linear-gradient(90deg, rgba(215, 184, 116, 0), rgba(215, 184, 116, 0.85));
 }
 .hashtag::after { transform: scaleX(-1); }
+.tag-text {
+  display: inline-block; white-space: nowrap;
+  /* a fixed line height (the default Playfair line), so a film's font or size never moves the logo above it */
+  line-height: calc(var(--tag-base) * 1.32);
+  /* a film's --tag-* (set by engine2d.js); unset ones fall back to the defaults on .hashtag */
+  font-family: var(--tag-family); font-style: var(--tag-style); font-weight: var(--tag-weight);
+  font-size: calc(var(--tag-base) * var(--tag-size)); letter-spacing: var(--tag-spacing); text-transform: var(--tag-case);
+}
+/* reel change between films (engine2d.js cuts the new font in at 0.1 s): the lettering jumps, slips a frame,
+   fringes red/cyan and flickers, in hard steps like a projector — 0.36 s, matching REEL_DUR */
+.hashtag.reel .tag-text { animation: reel 0.36s steps(1, end) both; }
+@keyframes reel {
+  0%   { transform: translate(-0.07em, 0.04em); opacity: 0.85; text-shadow: 0.07em 0 rgba(255, 40, 90, 0.8), -0.07em 0 rgba(40, 210, 255, 0.8), 0 0 18px rgba(240, 200, 130, 0.35); }
+  14%  { transform: translate(0.1em, -0.16em) skewX(-6deg); opacity: 0.55; text-shadow: -0.12em 0 rgba(255, 40, 90, 0.85), 0.12em 0 rgba(40, 210, 255, 0.85); }
+  28%  { transform: translate(-0.04em, 0.22em); opacity: 0.15; text-shadow: none; }
+  40%  { transform: translate(0.08em, -0.05em) skewX(4deg); opacity: 0.9; text-shadow: 0.1em 0 rgba(255, 40, 90, 0.8), -0.1em 0 rgba(40, 210, 255, 0.8), 0 0 18px rgba(240, 200, 130, 0.35); }
+  56%  { transform: translate(-0.05em, 0.02em); opacity: 0.6; text-shadow: -0.05em 0 rgba(255, 40, 90, 0.7), 0.05em 0 rgba(40, 210, 255, 0.7), 0 0 18px rgba(240, 200, 130, 0.35); }
+  72%  { transform: translate(0.02em, 0); opacity: 1; text-shadow: 0.03em 0 rgba(255, 40, 90, 0.5), -0.03em 0 rgba(40, 210, 255, 0.5), 0 0 18px rgba(240, 200, 130, 0.35); }
+  86%, 100% { transform: none; opacity: 1; text-shadow: 0 0 18px rgba(240, 200, 130, 0.35), 0 2px 10px rgba(0, 0, 0, 0.6); }
+}
 @keyframes rise { from { opacity: 0; transform: translateY(1.6vmin); letter-spacing: 0.12em; } to { opacity: 1; transform: none; } }
 
 /* glitch moment (Edge of Tomorrow reel) */
@@ -99,8 +154,14 @@ body.nobars .center { top: 0; bottom: 0; }
 .bar.top { top: 0; transform-origin: top; }
 .bar.bottom { bottom: 0; transform-origin: bottom; }
 @keyframes barIn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-body.nobars .bar { background: transparent; }
-body.nobars .bar.top .studio { opacity: 0; }
+/* full screen (the default; ?letterbox=1 or L brings the bars back): the picture fills the
+   whole screen and the studio line and "Now Showing" caption float over it on soft scrims */
+body.nobars .bar { background: transparent; animation: none; height: auto; pointer-events: none; }
+body.nobars .bar.top { padding: 3.2vmin 0 9vmin; background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0)); }
+body.nobars .bar.bottom { padding: 12vmin 0 3.6vmin; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5)); }
+body.nobars .studio { color: rgba(255, 250, 243, 0.62); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+body.nobars .caption { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6); }
+body.nobars .caption .meta { color: rgba(246, 234, 212, 0.7); }
 
 .studio {
   font-size: clamp(9px, 1.05vmin, 13px); font-weight: 400; letter-spacing: 0.62em; padding-left: 0.62em;
@@ -124,7 +185,6 @@ body.nobars .bar.top .studio { opacity: 0; }
   font-size: clamp(9px, 0.95vmin, 12px); font-weight: 300; letter-spacing: 0.4em; padding-left: 0.4em;
   text-transform: uppercase; color: rgba(246, 234, 212, 0.5); white-space: pre;
 }
-body.nobars .caption { position: absolute; bottom: 3vmin; }
 
 /* ---------- helper UI ---------- */
 .hint {
@@ -134,7 +194,7 @@ body.nobars .caption { position: absolute; bottom: 3vmin; }
 }
 .hint b { font-weight: 500; color: rgba(255, 250, 243, 0.8); }
 body.idle .hint { opacity: 0; }
-body.nobars .hint { top: 2vmin; transform: none; }
+body.nobars .hint { top: 3.2vmin; transform: none; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
 .debug { position: fixed; left: 1vmin; bottom: 1vmin; z-index: 8; font: 11px/1.2 ui-monospace, Menlo, monospace; color: #9f9; background: rgba(0, 0, 0, 0.5); padding: 4px 6px; }
 
 /* scene picker: a small tab top-left; hover to open the list of films */

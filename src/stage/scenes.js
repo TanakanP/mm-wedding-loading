@@ -10,14 +10,18 @@
      mood    the film's colour grade on the GPU: exposure, sat(uration), contrast, lift (faded blacks),
              split-toning (shadow / high colours, 0.5 grey = neutral), bloom, threshold, grain, vignette
      layers  optional extra particle layers (engine.js), normally empty
+     font    the #MeenToBeWithMi lettering, matched to the poster title: { family, style, weight, size (× default),
+             spacing, case }; omit for the default Playfair italic. Web fonts load in index.html
 ------------------------------------------------------------------- */
   // films whose pieces must sit on opposite sides share one random side, picked per page load
   const side = () => (Math.random() < 0.5 ? -1 : 1);
   const SD = { pika: side(), gs: side(), tf: side(), lilo: side(), eot: side(), jw: side(), bb: side(), phm: side(), sh: side() };
   const SCENES = [
     // the blue door swings open; warm light pours out
-    { id: 'notting-hill', title: 'Notting Hill', year: 1999, tint: '#3d6fb5', fx: [['door'], ['motes', { colors: ['#ffe2b0'], rate: 5, size: [3, 7], rise: 5 }]],
-      mood: { exposure: 1.05, sat: 0.95, contrast: 0.92, lift: 0.04, split: 0.3, shadow: '#6f7f95', high: '#c8a888', bloom: 1.2, grain: 0.12, vignette: 0.55 }, layers: [] },
+    { id: 'notting-hill', title: 'Notting Hill', year: 1999, tint: '#3d6fb5', fx: [['door'], ['heartbeat'], ['motes', { colors: ['#ffe2b0'], rate: 5, size: [3, 7], rise: 5 }]],
+      mood: { exposure: 1.05, sat: 0.95, contrast: 0.92, lift: 0.04, split: 0.3, shadow: '#6f7f95', high: '#c8a888', bloom: 1.2, grain: 0.12, vignette: 0.55 }, layers: [],
+      // the poster title is Goudy Old Style (Sorts Mill Goudy is a free revival)
+      font: { family: "'Sorts Mill Goudy', 'Goudy Old Style', Baskerville, Georgia, serif", style: 'normal', size: 1.15, spacing: '0.01em' } },
     // the Goblet's blue fire flares red and spits out a name
     { id: 'goblet-of-fire', title: 'Harry Potter and the Goblet of Fire', year: 2005, tint: '#2a5bd7', fx: [['goblet'], ['candles']],
       mood: { exposure: 0.95, sat: 0.75, contrast: 1.15, lift: 0.02, split: 0.4, shadow: '#506a8a', high: '#a8b8d0', bloom: 1.3, threshold: 0.45, grain: 0.16, vignette: 0.72 }, layers: [] },
