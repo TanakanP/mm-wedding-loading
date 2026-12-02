@@ -23,7 +23,7 @@
       // the poster title is Goudy Old Style (Sorts Mill Goudy is a free revival)
       font: { family: "'Sorts Mill Goudy', 'Goudy Old Style', Baskerville, Georgia, serif", style: 'normal', size: 1.15, spacing: '0.01em' } },
     // the Goblet's blue fire flares red and spits out a name
-    { id: 'goblet-of-fire', title: 'Harry Potter and the Goblet of Fire', year: 2005, tint: '#2a5bd7', fx: [['goblet'], ['candles']],
+    { id: 'goblet-of-fire', title: 'Harry Potter and the Goblet of Fire', year: 2005, tint: '#2a5bd7', font: { family: "'Harry P', 'Cinzel', 'Times New Roman', serif", style: 'normal', weight: 400, size: 1.45, spacing: '0.02em' }, fx: [['goblet'], ['candles'], ['priori']],
       mood: { exposure: 0.95, sat: 0.75, contrast: 1.15, lift: 0.02, split: 0.4, shadow: '#506a8a', high: '#a8b8d0', bloom: 1.3, threshold: 0.45, grain: 0.16, vignette: 0.72 }, layers: [] },
     // rain running down the window, the wedding lights beyond
     { id: 'about-time', title: 'About Time', year: 2013, tint: '#b0473a', fx: [['weddingCouple'], ['rainGlass']],

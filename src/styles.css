@@ -1,3 +1,5 @@
+/* the Harry Potter title lettering ("Harry P" by AndrewDJ, free for personal use) for Goblet of Fire's hashtag */
+@font-face { font-family: 'Harry P'; src: url('/fonts/harry-p.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 /* Palette borrowed from the invitation: plum #51313a / #68414b, cream #fffaf3,
    blush #eed4d8, champagne gold. Type: Playfair Display + Inter. */
 :root {
@@ -100,6 +102,7 @@ body.nobars .center { top: 0; bottom: 0; }
 
 /* layer above the monogram in its own coordinates (index.html .props): the heartbeat spark, and any per-film prop */
 .props { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.fx-priori { mix-blend-mode: screen; } /* Goblet of Fire beams, bead and souls: light added over the letters */
 
 .hashtag {
   --tag-base: clamp(18px, 3.7vmin, 54px);

@@ -466,6 +466,154 @@
     };
   });
 
+  /* Goblet of Fire: Priori Incantatem on the monogram. A green spark fizzes at the N's left tail and a red one at
+     the T's right tail; each shoots a crackling beam and they lock at the middle in a struggling golden bead that
+     sprays sparks, throws off shock rings, and keeps popping out blue souls that fly off round the scene. Drawn in the
+     .props SVG (index.html), which shares the logo's viewBox, so it sits ON the letters; the sparks are GPU particles. */
+  def('priori', (A, o) => {
+    const NS = 'http://www.w3.org/2000/svg', host = document.querySelector('.props'), logo = document.querySelector('.logo');
+    const TIP_N = [235, 605], TIP_T = [1222, 460], DIR = [TIP_T[0] - TIP_N[0], TIP_T[1] - TIP_N[1]];
+    const BEAM = { n: ['#22ff66', '#8affaa', '#effff2'], t: ['#ff2626', '#ff8a70', '#fff2ea'] };
+    const SPARK = { n: ['#5dff8c', '#c8ffd6', '#1fe060'], t: ['#ff5a4a', '#ffd0c6', '#ff2020'] };
+    const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); parent?.appendChild(e); return e; };
+    const root = el('g', { class: 'fx-priori', opacity: 0 }, host);
+    root.innerHTML = `
+      <defs>
+        <radialGradient id="pri-bead"><stop offset="0" stop-color="#fffdf2"/><stop offset="0.3" stop-color="#ffe7a0" stop-opacity="0.9"/><stop offset="0.65" stop-color="#ffb43c" stop-opacity="0.35"/><stop offset="1" stop-color="#ff9a20" stop-opacity="0"/></radialGradient>
+        <radialGradient id="pri-fn"><stop offset="0" stop-color="#f2fff4"/><stop offset="0.3" stop-color="#4dff86" stop-opacity="0.8"/><stop offset="1" stop-color="#00ff55" stop-opacity="0"/></radialGradient>
+        <radialGradient id="pri-ft"><stop offset="0" stop-color="#fff4f0"/><stop offset="0.3" stop-color="#ff4a3a" stop-opacity="0.8"/><stop offset="1" stop-color="#ff1a1a" stop-opacity="0"/></radialGradient>
+        <filter id="pri-blur" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2100" height="1950"><feGaussianBlur stdDeviation="12"/></filter>
+      </defs>`;
+    const ringsG = el('g', {}, root), art = Art(A);
+    const beam = k => { const g = el('g', {}, root); return { g,
+      glow: el('path', { fill: 'none', stroke: BEAM[k][0], 'stroke-width': 72, 'stroke-linecap': 'round', filter: 'url(#pri-blur)', opacity: 0.8 }, g),
+      mid: el('path', { fill: 'none', stroke: BEAM[k][1], 'stroke-width': 19, 'stroke-linecap': 'round', opacity: 0.9 }, g),
+      core: el('path', { fill: 'none', stroke: BEAM[k][2], 'stroke-width': 7, 'stroke-linecap': 'round' }, g),
+      // stray filaments of the spell crackling round the beam
+      arcs: [0, 1].map(() => el('path', { fill: 'none', stroke: BEAM[k][1], 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g)) }; };
+    const bN = beam('n'), bT = beam('t');
+    const flare = (id, [x, y]) => { const g = el('g', {}, root), s = el('g', {}, g); g.setAttribute('transform', `translate(${x} ${y})`); el('circle', { r: 90, fill: `url(#${id})` }, s);
+      el('path', { d: 'M0,-60 C4,-10 10,-4 60,0 C10,4 4,10 0,60 C-4,10 -10,4 -60,0 C-10,-4 -4,-10 0,-60Z', fill: '#fffdf6' }, s); return s; };
+    const fN = flare('pri-fn', TIP_N), fT = flare('pri-ft', TIP_T);
+    const beadGlow = el('circle', { fill: 'url(#pri-bead)' }, root), bead = el('circle', { fill: '#fffaf0' }, root);
+
+    const toScreen = ([x, y]) => { const r = logo.getBoundingClientRect(); return [r.left + (x + 30) / 1290 * r.width, r.top + (y + 30) / 1150 * r.height]; };
+    const lerp = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+    // a crackling line from `from` to `to`: wavering, pinned at both ends, re-jittered every frame
+    const path = (from, to, t, seed, amp = 1) => {
+      const dx = to[0] - from[0], dy = to[1] - from[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 26;
+      let d = '';
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, env = Math.sqrt(Math.sin(Math.PI * u)), w = (Math.sin(u * 11 + t * 21 + seed) * 7 + Math.sin(u * 27 - t * 37 + seed * 2) * 3.5 + (Math.random() - 0.5) * 9) * env * amp;
+        d += `${i ? 'L' : 'M'}${(from[0] + dx * u + nx * w).toFixed(1)},${(from[1] + dy * u + ny * w).toFixed(1)}`;
+      }
+      return d;
+    };
+    const setBeam = (b, from, to, t, seed, a) => {
+      const d = path(from, to, t, seed);
+      for (const p of [b.glow, b.mid, b.core]) p.setAttribute('d', d);
+      const surge = 0.85 + 0.3 * Math.random(); // the beams pulse and surge every frame
+      b.glow.setAttribute('stroke-width', (72 * surge).toFixed(1)); b.mid.setAttribute('stroke-width', (19 * surge).toFixed(1));
+      b.arcs.forEach((p, i) => { p.setAttribute('d', path(from, to, t * 1.7, seed + 5 + i * 3, 4.5)); p.setAttribute('opacity', (Math.random() < 0.7 ? R(0.3, 0.9) : 0).toFixed(2)); });
+      b.g.setAttribute('opacity', a.toFixed(3));
+    };
+
+    // shock rings live while the beams are locked; souls (screen space, on the scene canvas) outlive the cast
+    const rings = [], souls = [];
+    const SOUL = ['#eaf7ff', '#5cc4ff', '#1f6dff'];
+    const addSoul = J => {
+      const [x, y] = toScreen(J), K = G(A).K, a = R(0, TAU);
+      souls.push({ x, y, h: a, sp: R(240, 380) * K, age: 0, life: R(3.5, 5), ph: R(0, TAU), turn: R(1.2, 2.2) * (Math.random() < 0.5 ? -1 : 1), size: R(16, 24) * K, trail: [] });
+      // the pop: a burst of blue sparks and a quick ring of light
+      A.burst(x, y, { c: SOUL, n: [12, 18], speed: [140, 360], g: 0, drag: 3, life: [0.3, 0.7], size: [3, 8] });
+    };
+    // one cast: sparks 0–0.7 s, beams fly 0.7–1.15, locked and fighting until 5.6, all fades by 6.6
+    const T_SHOOT = 0.7, T_MEET = 1.15, T_FADE = 5.6, T_END = 6.6;
+    let t = 0, next = o.first ?? R(4.5, 6), cast = -1, fizz = 0, spray = 0, crack = 0, ringAt = 0, soulAt = 0, J = lerp(TIP_N, TIP_T, 0.5);
+    return {
+      update(dt) {
+        t += dt;
+        if (cast >= 0) cast += dt;
+        else if (!this.ending && t >= next && this.fa > 0.95) { cast = 0; fizz = spray = crack = 0; ringAt = soulAt = T_MEET; }
+        const ct = cast, live = cast >= 0 && ct < T_FADE;
+        // the junction: dead centre when they meet, then shoved back and forth along the beams
+        const shove = 0.08 * Math.sin(t * 2.3) + 0.035 * Math.sin(t * 6.1 + 1) + 0.015 * Math.sin(t * 17);
+        J = lerp(TIP_N, TIP_T, 0.5 + shove * sm(T_MEET, T_MEET + 0.6, Math.max(0, ct)));
+        if (live) {
+          // the wands fizz: hard while charging, then steadily while they pour the spell out
+          if ((fizz -= dt) <= 0) {
+            fizz = ct < T_SHOOT ? R(0.06, 0.12) : R(0.12, 0.22);
+            for (const [tip, k] of [[TIP_N, 'n'], [TIP_T, 't']]) A.burst(...toScreen(tip), { c: SPARK[k], n: ct < T_SHOOT ? [6, 10] : [2, 5], speed: [60, 240], g: 60, drag: 2.5, life: [0.3, 0.7], size: [3, 7] });
+          }
+          if (ct >= T_MEET) {
+            // the lock: a fountain of gold and white sparks pouring off the contact point…
+            if ((spray -= dt) <= 0) { spray = 0.035; A.burst(...toScreen(J), { c: ['#fff8e0', '#ffd27a', '#ffb040', '#ffffff'], n: [4, 8], speed: [180, 560], g: 180, drag: 1.6, life: [0.4, 1.1], size: [3, 8] }); }
+            // …sparks crackling off both beams along their length…
+            if ((crack -= dt) <= 0) {
+              crack = R(0.05, 0.1);
+              const uN = R(0.15, 0.95), uT = R(0.15, 0.95);
+              A.burst(...toScreen(lerp(TIP_N, J, uN)), { c: SPARK.n, n: [2, 5], speed: [60, 200], g: 80, drag: 2.2, life: [0.25, 0.6], size: [2, 6] });
+              A.burst(...toScreen(lerp(TIP_T, J, uT)), { c: SPARK.t, n: [2, 5], speed: [60, 200], g: 80, drag: 2.2, life: [0.25, 0.6], size: [2, 6] });
+            }
+            // …shock rings from the bead, and blue souls popping out of it
+            if (ct >= ringAt) { ringAt = ct + R(0.35, 0.7); rings.push({ x: J[0], y: J[1], age: 0, life: 0.7, el: el('circle', { fill: 'none', stroke: '#fff0c4' }, ringsG) }); }
+            if (ct >= soulAt) { soulAt = ct + R(0.8, 1.0); addSoul(J); }
+          }
+          if (ct - dt < T_MEET && ct >= T_MEET) A.burst(...toScreen(J), { c: ['#fff4d0', '#ffd27a', '#ffb040'], n: [40, 56], speed: [200, 560], g: 40, drag: 2, life: [0.6, 1.4], size: [4, 11] });
+        }
+        if (cast >= T_END) { cast = -1; next = t + R(o.every?.[0] ?? 8, o.every?.[1] ?? 11); }
+        // the souls: each pops out of the bead, then flies off on its own wandering course round the scene,
+        // weaving and banking, steered back if it nears the edge, trailing light, and fades out
+        const g = G(A);
+        for (const s of souls) {
+          s.age += dt;
+          const toC = Math.atan2(g.H * 0.45 - s.y, g.W / 2 - s.x), edge = Math.max(0, 1 - Math.min(s.x, g.W - s.x, s.y, g.H - s.y) / (g.ch * 0.18));
+          let dh = Math.sin(s.age * s.turn + s.ph) * 2.2 + Math.sin(s.age * 4.3 + s.ph * 2) * 0.9;
+          dh += Math.atan2(Math.sin(toC - s.h), Math.cos(toC - s.h)) * 3 * edge; // turn for home near the edge
+          s.h += dh * dt;
+          const sp = s.sp * (0.35 + 0.65 * sm(0, 0.35, s.age)); // a beat to pop, then away
+          s.x += Math.cos(s.h) * sp * dt; s.y += Math.sin(s.h) * sp * dt;
+          s.trail.unshift([s.x, s.y]); if (s.trail.length > 30) s.trail.pop();
+          if (Math.random() < dt * 6 && A.gpu) A.gpu.emit('glow', { x: s.x, y: s.y, vx: R(-20, 20), vy: R(-20, 20), drag: 1, life: R(0.4, 0.8), size: s.size * R(0.3, 0.6), color: '#5cc4ff', intensity: 1.5 });
+        }
+        for (let i = souls.length - 1; i >= 0; i--) if (souls[i].age >= souls[i].life) souls.splice(i, 1);
+        for (const r of rings) r.age += dt;
+        for (let i = rings.length - 1; i >= 0; i--) if (rings[i].age >= rings[i].life) { rings[i].el.remove(); rings.splice(i, 1); }
+      },
+      draw() {
+        const on = cast >= 0, ct = cast;
+        const fade = on ? 1 - sm(T_FADE, T_END, ct) : 0;
+        root.setAttribute('opacity', (fade * this.fa).toFixed(3));
+        // the sparks at the tips: a flickering star that swells while it charges and blazes while it pours
+        const ch = sm(0, T_SHOOT, ct), fl = 0.75 + 0.25 * Math.sin(t * 41) * Math.sin(t * 17);
+        for (const [g, ph] of [[fN, 0], [fT, 1.7]]) { const k = on ? (0.35 + 0.65 * ch) * (0.8 + 0.25 * Math.sin(t * 29 + ph)) * fade : 0; g.setAttribute('transform', `scale(${k.toFixed(3)}) rotate(${((t * 90 + ph * 40) % 360).toFixed(1)})`); g.setAttribute('opacity', fl.toFixed(3)); }
+        // the beams fly out from the tips and meet at the junction
+        const fly = on ? clamp((ct - T_SHOOT) / (T_MEET - T_SHOOT), 0, 1) : 0, e = fly * fly;
+        setBeam(bN, TIP_N, lerp(TIP_N, J, e), t, 0.3, fly > 0 ? fade : 0); setBeam(bT, TIP_T, lerp(TIP_T, J, e), t, 2.1, fly > 0 ? fade : 0);
+        // the bead where they lock: blinding on contact, then a throbbing knot of gold
+        const lock = on && ct >= T_MEET ? fade : 0, hit = ct >= T_MEET ? Math.exp(-(ct - T_MEET) * 4) : 0;
+        const br = lock * (38 + 10 * Math.sin(t * 13) + 6 * Math.random() + 80 * hit);
+        for (const [c, k] of [[bead, 0.45], [beadGlow, 3.4]]) { c.setAttribute('cx', J[0].toFixed(1)); c.setAttribute('cy', J[1].toFixed(1)); c.setAttribute('r', Math.max(0, br * k + (k > 1 ? 50 * lock : 0)).toFixed(1)); }
+        for (const r of rings) { const u = r.age / r.life; r.el.setAttribute('cx', r.x.toFixed(1)); r.el.setAttribute('cy', r.y.toFixed(1)); r.el.setAttribute('r', (30 + 190 * (1 - (1 - u) * (1 - u))).toFixed(1)); r.el.setAttribute('stroke-width', (10 * (1 - u)).toFixed(2)); r.el.setAttribute('opacity', (0.8 * (1 - u)).toFixed(3)); }
+        // the souls, on the scene canvas: a soft blue orb, popping in with an overshoot, and a tapering trail
+        if (souls.length) {
+          const c = pen(A), orb = art('soul', 64, 64, c => { glow(c, 32, 32, 32, SOUL[1], 1); glow(c, 32, 32, 13, SOUL[0], 1); });
+          c.globalCompositeOperation = 'lighter';
+          for (const s of souls) {
+            const fadeIn = sm(0, 0.08, s.age), fadeOut = 1 - sm(s.life - 1, s.life, s.age), a = fadeIn * fadeOut * this.fa;
+            const p = s.age < 0.3 ? 1 + 0.8 * Math.sin(Math.PI * s.age / 0.3) * (1 - s.age / 0.3) : 1; // the pop: swells past full size and settles
+            if (s.age < 0.35) { const u = s.age / 0.35; c.strokeStyle = rgba(SOUL[1], 0.8 * (1 - u)); c.lineWidth = 3 * (1 - u) + 0.5; c.beginPath(); c.arc(s.trail[0][0], s.trail[0][1], s.size * (1 + 4 * u), 0, TAU); c.stroke(); }
+            for (let i = s.trail.length - 1; i >= 1; i--) { const k = 1 - i / s.trail.length, [tx, ty] = s.trail[i]; put(c, orb, tx, ty, s.size * 2.4 * k, s.size * 2.4 * k, 0, 1, 1, a * 0.55 * k); }
+            const [hx, hy] = s.trail[0], fl = 0.9 + 0.1 * Math.sin(t * 23 + s.ph);
+            put(c, orb, hx, hy, s.size * 4.2 * p * fl, s.size * 4.2 * p * fl, 0, 1, 1, a);
+          }
+          c.globalCompositeOperation = 'source-over';
+        }
+      },
+      dispose() { root.remove(); },
+    };
+  });
+
   def('door', (A, o) => {
     const s = sideOf(o); let t = 0; const art = Art(A);
     const motes = Array.from({ length: 24 }, () => ({ u: Math.random(), v: Math.random(), sp: R(0.012, 0.04), ph: R(0, TAU), r: R(1.2, 2.8) }));
@@ -544,156 +692,244 @@
   /* =================================================================
      2  Goblet of Fire — the Goblet's blue fire flares red and spits a name
      ================================================================= */
-  /* the Goblet: a rough-hewn oak cup, gadrooned bowl, a band of sapphires, glowing runes under the rim,
-     knotted stem and carved foot, on a stone pedestal. Profile r(h): radius (× size) at height h (0 = foot, 1 = rim). */
-  const gobR = h => {
-    if (h < 0.1) return 0.062 + 0.2 * Math.pow(1 - h / 0.1, 2.1) + 0.014 * Math.exp(-(((h - 0.035) / 0.009) ** 2));
-    if (h < 0.4) return 0.062 + 0.052 * Math.exp(-(((h - 0.235) / 0.03) ** 2)) + 0.034 * Math.exp(-(((h - 0.36) / 0.018) ** 2)) + 0.012 * Math.sin(h * 90) * (h > 0.27 && h < 0.33);
-    const t = (h - 0.4) / 0.6;
-    return 0.062 + 0.27 * (1 - Math.pow(1 - t, 2.3)) + 0.03 * t ** 6 + 0.022 * Math.exp(-(((h - 0.425) / 0.014) ** 2));
-  };
-  const GOB_E = 0.16; // how much of the top we see: rings are ellipses with ry = r × GOB_E
-  function gobletP(x, yb, u) {
+  /* the Goblet (after the film): a deep conical cup of rough adze-carved wood, pale where the flame lights it and
+     charred toward the foot, a crack down its side and a band of runes between two incised lines under the rim;
+     a gnarled, burnt stem; a carved Gothic base of lancet arches and pinnacles.
+     u = total height; h = height fraction (0 = foot, 1 = rim). The bowl runs from BOWL0 to the rim. */
+  const BOWL0 = 0.4, GOB_E = 0.16; // GOB_E: how much of the top we see (rings are ellipses with ry = r × GOB_E)
+  const gobR = h => { const t = clamp((h - BOWL0) / (1 - BOWL0), 0, 1); return 0.066 + 0.264 * (1 - Math.pow(1 - t, 1.85)) + 0.008 * sm(0.965, 1, h); };
+  function gobletP(x, yb, u) { // the bowl's silhouette: sides, the far half of the rim, a rounded bottom
     return c => {
-      const N = 90;
-      c.moveTo(x - gobR(0) * u, yb);
-      for (let i = 0; i <= N; i++) { const h = i / N; c.lineTo(x - gobR(h) * u, yb - h * u); }
+      const N = 80, r0 = gobR(BOWL0) * u, yB = yb - BOWL0 * u;
+      c.moveTo(x - r0, yB);
+      for (let i = 0; i <= N; i++) { const h = BOWL0 + (1 - BOWL0) * i / N; c.lineTo(x - gobR(h) * u, yb - h * u); }
       c.ellipse(x, yb - u, gobR(1) * u, gobR(1) * u * GOB_E, 0, Math.PI, TAU);
-      for (let i = N; i >= 0; i--) { const h = i / N; c.lineTo(x + gobR(h) * u, yb - h * u); }
-      c.ellipse(x, yb, gobR(0) * u, gobR(0) * u * GOB_E, 0, 0, Math.PI); c.closePath();
+      for (let i = N; i >= 0; i--) { const h = BOWL0 + (1 - BOWL0) * i / N; c.lineTo(x + gobR(h) * u, yb - h * u); }
+      c.ellipse(x, yB, r0, r0 * 0.75, 0, 0, Math.PI); c.closePath();
     };
   }
-  const RUNES = (() => { const r = rng(7), out = []; for (let i = 0; i < 14; i++) { const s = [[0, -1, 0, 1]]; for (let k = 0; k < 2 + (r() * 2 | 0); k++) { const y0 = r() * 1.6 - 0.8, d = r() < 0.5 ? -1 : 1; s.push(r() < 0.6 ? [0, y0, d * 0.6, y0 + (r() < 0.5 ? -0.5 : 0.5)] : [0, y0, d * 0.55, y0]); } out.push(s); } return out; })();
-  /* draws one ring feature at height h across the visible front (θ ∈ ±90°) */
+  const RUNES = (() => { const r = rng(7), out = []; for (let i = 0; i < 24; i++) { const s = [[0, -1, 0, 1]]; for (let k = 0; k < 2 + (r() * 2 | 0); k++) { const y0 = r() * 1.6 - 0.8, d = r() < 0.5 ? -1 : 1; s.push(r() < 0.6 ? [0, y0, d * 0.6, y0 + (r() < 0.5 ? -0.5 : 0.5)] : [0, y0, d * 0.55, y0]); } out.push(s); } return out; })();
+  const RUNE_H = 0.937, RUNE_BANDS = [0.902, 0.972];
+  /* a point on the bowl's surface at height h and angle th (0 = facing us, ±90° = the silhouette); 3rd value: facing */
   const gobAt = (x, yb, u, h, th) => { const r = gobR(h) * u; return [x + Math.sin(th) * r, yb - h * u + Math.cos(th) * r * GOB_E, Math.cos(th)]; };
+  const ring = (c, x, yb, u, h, a0 = -Math.PI / 2, a1 = Math.PI / 2, n = 30) => { c.beginPath(); for (let k = 0; k <= n; k++) { const [px, py] = gobAt(x, yb, u, h, a0 + (a1 - a0) * k / n); k ? c.lineTo(px, py) : c.moveTo(px, py); } };
+  /* the pedestal (after the full prop): a tall star-shaped column with recessed lancet panels, flared at the foot,
+     under a wide star-shaped cap; on it a Gothic lantern — an octagonal tower of pointed arches ringed by small
+     spires — and a short neck up into the bowl. h < 0 runs below the cup's foot line (yb). */
+  const GOB_S = 0.4, PED_H = 0.8, PED_E = 0.24; // GOB_S: the cup's height (× screen height) // column height below yb (× u); we look down on the base a little more than on the rim
+  const PED_LIGHT = [-0.55, 0.83]; // light from the front-left, in (x, z)
+  const pedPal = (k, a = 1) => { const lo = [42, 24, 11], hi = [222, 182, 132], m = clamp(k, 0, 1); return `rgba(${lo.map((v, i) => Math.round(v + (hi[i] - v) * m)).join(',')},${a})`; };
+  /* a vertical prism whose cross-section is a star (n points, outer/inner radius; ro === ri gives a polygon),
+     from height h0 (radii r0) to h1 (radii r1, so it can flare). Faces are shaded by how they turn to the light,
+     drawn far to near; `face(c, quad, lum)` can carve into each visible face. Returns the top outline. */
+  function starPrism(c, x, yb, u, n, h0, h1, ro0, ri0, ro1, ri1, rot = 0, face = null, top = true) {
+    const V = (h, ro, ri) => Array.from({ length: 2 * n }, (_, i) => { const a = rot + Math.PI * i / n, r = i % 2 ? ri : ro; return [x + Math.sin(a) * r * u, yb - h * u + Math.cos(a) * r * u * PED_E, Math.sin(a) * r, Math.cos(a) * r]; });
+    const B = V(h0, ro0, ri0), T = V(h1, ro1, ri1), faces = [];
+    for (let i = 0; i < 2 * n; i++) {
+      const j = (i + 1) % (2 * n), ex = T[j][2] - T[i][2], ez = T[j][3] - T[i][3], L = Math.hypot(ex, ez) || 1;
+      let nx = ez / L, nz = -ex / L; const mx = (T[i][2] + T[j][2]) / 2, mz = (T[i][3] + T[j][3]) / 2; if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; }
+      if (nz > -0.05) faces.push({ q: [T[i], T[j], B[j], B[i]], z: mz, lum: 0.18 + 0.82 * Math.max(0, nx * PED_LIGHT[0] + nz * PED_LIGHT[1]) });
+    }
+    faces.sort((a, b) => a.z - b.z);
+    for (const f of faces) {
+      const [a, b, d, e] = f.q, P = c => { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); };
+      fillP(c, P, lin(c, 0, a[1], 0, e[1], [pedPal(f.lum * 1.05), pedPal(f.lum * 0.8)]));
+      if (face) face(c, f.q, f.lum);
+      c.strokeStyle = 'rgba(20,10,4,0.35)'; c.lineWidth = u * 0.0018; c.beginPath(); P(c); c.stroke();
+    }
+    if (top) { // the top face, seen from a little above
+      const P = c => { T.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); };
+      fillP(c, P, pedPal(0.9)); c.strokeStyle = 'rgba(255,235,200,0.35)'; c.lineWidth = u * 0.0025; c.beginPath(); P(c); c.stroke();
+    }
+    return T;
+  }
+  /* a point on a face quad [topL, topR, botR, botL] at (s across, t down) */
+  const onQuad = (q, s, t) => { const [a, b, d, e] = q, tx = a[0] + (b[0] - a[0]) * s, ty = a[1] + (b[1] - a[1]) * s, bx = e[0] + (d[0] - e[0]) * s, by = e[1] + (d[1] - e[1]) * s; return [tx + (bx - tx) * t, ty + (by - ty) * t]; };
+  /* a recessed lancet (pointed arch) cut into a face, between t0 and t1 down it */
+  function lancet(c, q, lum, u, t0, t1, inset = 0.2) {
+    const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]); if (w < u * 0.03) return;
+    const [l0, r0] = [inset, 1 - inset], ta = t0 + (t1 - t0) * 0.14;
+    const pts = [onQuad(q, l0, t1), onQuad(q, l0, ta), onQuad(q, 0.5, t0), onQuad(q, r0, ta), onQuad(q, r0, t1)];
+    const P = c => { c.moveTo(...pts[0]); c.lineTo(...pts[1]); c.quadraticCurveTo(...onQuad(q, l0, t0 + (ta - t0) * 0.2), ...pts[2]); c.quadraticCurveTo(...onQuad(q, r0, t0 + (ta - t0) * 0.2), ...pts[3]); c.lineTo(...pts[4]); c.closePath(); };
+    fillP(c, P, pedPal(lum * 0.45));
+    c.strokeStyle = pedPal(Math.min(1, lum * 1.25), 0.8); c.lineWidth = u * 0.002; c.beginPath(); c.moveTo(...pts[1]); c.lineTo(...pts[0]); c.stroke(); // the lit jamb
+  }
+  function paintPedestal(c, x, yb, u, rnd) {
+    const foot = -PED_H;
+    contact(c, x, yb - foot * u, 0.3 * u, 0.3 * u * PED_E * 1.2, 0.85);
+    // flared foot, the long column with its lancet panels, and the wide star cap
+    starPrism(c, x, yb, u, 8, foot, foot + 0.07, 0.2, 0.15, 0.15, 0.106, 0.2, null, false);
+    starPrism(c, x, yb, u, 8, foot + 0.07, -0.02, 0.15, 0.106, 0.15, 0.106, 0.2, (c, q, lum) => { lancet(c, q, lum, u, 0.06, 0.42, 0.22); lancet(c, q, lum, u, 0.52, 0.94, 0.22); }, false);
+    starPrism(c, x, yb, u, 8, -0.02, 0.06, 0.16, 0.112, 0.27, 0.17, 0.2, null, false); // the cap flares out…
+    starPrism(c, x, yb, u, 8, 0.06, 0.095, 0.27, 0.17, 0.27, 0.17, 0.2); // …to a thick star plate
+    // the lantern: moulded foot, octagonal tower of lancets, a ring of spires, a neck into the bowl
+    starPrism(c, x, yb, u, 4, 0.095, 0.125, 0.1, 0.1, 0.1, 0.1, Math.PI / 8);
+    starPrism(c, x, yb, u, 4, 0.125, 0.3, 0.082, 0.082, 0.082, 0.082, Math.PI / 8, (c, q, lum) => lancet(c, q, lum, u, 0.1, 0.95, 0.2), false);
+    const ring = starPrism(c, x, yb, u, 4, 0.3, 0.325, 0.098, 0.098, 0.098, 0.098, Math.PI / 8);
+    // the neck (a plain turned shaft, mostly hidden by the bowl's round bottom)
+    const nP = c => { c.rect(x - 0.042 * u, yb - 0.4 * u, 0.084 * u, 0.08 * u); };
+    fillP(c, nP, lin(c, x - 0.042 * u, 0, x + 0.042 * u, 0, [pedPal(0.85), pedPal(0.55), pedPal(0.2)]));
+    // spires on the ring's corners (far ones first, so the near ones overlap them)
+    const spires = ring.map(([px, py, sx, sz]) => ({ px, py, sz })).sort((a, b) => a.sz - b.sz);
+    for (const { px, py, sz } of spires) {
+      const k = 0.55 + 0.45 * (sz / 0.098 * 0.5 + 0.5), w = u * 0.012 * k, h = u * 0.075 * k;
+      const S = c => { c.moveTo(px - w, py); c.lineTo(px - w * 0.8, py - h * 0.45); c.lineTo(px, py - h); c.lineTo(px + w * 0.8, py - h * 0.45); c.lineTo(px + w, py); c.closePath(); };
+      fillP(c, S, lin(c, px - w, 0, px + w, 0, [pedPal(0.95), pedPal(0.5), pedPal(0.2)]));
+      c.fillStyle = pedPal(1); c.beginPath(); c.arc(px, py - h, u * 0.004 * k, 0, TAU); c.fill();
+    }
+    // grain over the whole pedestal, and a little grime toward the foot
+    c.save(); c.globalCompositeOperation = 'source-atop';
+    grain(c, rnd, x - 0.3 * u, yb - 0.4 * u, 0.6 * u, (PED_H + 0.42) * u, 90, 'rgba(40,20,6,0.22)', u * 0.002, 0.01, Math.PI / 2);
+    c.fillStyle = lin(c, 0, yb, 0, yb + PED_H * u, ['rgba(0,0,0,0)', 'rgba(10,4,1,0.4)']); c.fillRect(x - 0.35 * u, yb, 0.7 * u, PED_H * u + 10);
+    c.restore();
+  }
   function paintGoblet(c, x, yb, u) {
     const rnd = rng(11), P = gobletP(x, yb, u), rim = gobR(1) * u, ry = rim * GOB_E;
-    // stone pedestal
-    const pw = 0.36 * u, pt = yb + 0.012 * u, ph = 0.1 * u;
-    const ped = c => { c.ellipse(x, pt, pw, pw * GOB_E, 0, Math.PI, TAU); c.lineTo(x + pw * 0.94, pt + ph); c.ellipse(x, pt + ph, pw * 0.94, pw * GOB_E, 0, 0, Math.PI); c.closePath(); };
-    fillP(c, ped, lin(c, x - pw, 0, x + pw, 0, ['#0d0e14', '#2c2e38', '#4a4c58', '#30323c', '#121318']));
-    within(c, ped, c => { speckle(c, rnd, x - pw, pt - ph, pw * 2, ph * 2.2, 260, ['rgba(255,255,255,0.05)', 'rgba(0,0,0,0.25)'], 0.4, 1.4); c.fillStyle = lin(c, 0, pt, 0, pt + ph, ['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']); c.fillRect(x - pw, pt - ph, pw * 2, ph * 2.2); });
-    c.beginPath(); c.ellipse(x, pt, pw, pw * GOB_E, 0, 0, TAU); c.fillStyle = rad(c, x, pt, 0, pw, ['#5a5c6a', '#3a3c48', '#22232c']); c.fill();
-    c.strokeStyle = 'rgba(200,215,255,0.25)'; c.lineWidth = u * 0.006; c.beginPath(); c.ellipse(x, pt, pw, pw * GOB_E, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
-    contact(c, x, pt + 0.004 * u, gobR(0) * u * 1.3, gobR(0) * u * GOB_E * 1.6, 0.85);
-    // the wooden body: cylindrical form shading, top-lit by the fire
-    drop(c, P, 'rgba(0,0,0,0.6)', u * 0.03, u * 0.01, u * 0.02);
-    fillP(c, P, metal(c, x - rim, 0, x + rim, 0, ['#0b0503', '#2a170a', '#5c3a1e', '#8a5c34', '#6a4426', '#3a2210', '#170c05', '#080402']));
+    const WOOD = ['#100602', '#3e200c', '#8a5428', '#c98a4e', '#ebbd84', '#d39e64', '#8a5a30', '#331a08', '#0c0502'];
+    paintPedestal(c, x, yb, u, rnd);
+    // the bowl: cylindrical shading, lit from the fire above
+    drop(c, P, 'rgba(0,0,0,0.65)', u * 0.03, u * 0.01, u * 0.02);
+    fillP(c, P, lin(c, x - rim, 0, x + rim, 0, WOOD));
     within(c, P, c => {
-      grain(c, rnd, x - rim, yb - u, rim * 2, u * 1.05, 70, 'rgba(10,4,1,0.55)', u * 0.003, 0.012, Math.PI / 2);
-      grain(c, rnd, x - rim, yb - u, rim * 2, u * 1.05, 40, 'rgba(190,130,80,0.18)', u * 0.002, 0.012, Math.PI / 2);
-      c.fillStyle = lin(c, 0, yb - u, 0, yb, ['rgba(0,0,0,0)', [0.45, 'rgba(0,0,0,0.15)'], 'rgba(0,0,0,0.55)']); c.fillRect(x - rim, yb - u * 1.1, rim * 2, u * 1.2);
-      // gadroons: carved vertical lobes round the lower bowl
-      c.lineWidth = u * 0.006;
-      for (let k = -7; k <= 7; k++) {
-        const th = (k / 7.5) * Math.PI / 2;
-        for (const [col, off] of [['rgba(5,2,0,0.75)', 0], ['rgba(220,160,100,0.22)', u * 0.006]]) {
-          c.strokeStyle = col; c.beginPath();
-          for (let h = 0.43; h <= 0.6; h += 0.01) { const [px, py] = gobAt(x, yb, u, h, th); c.lineTo(px + off * Math.cos(th), py); }
-          c.stroke();
-        }
+      grain(c, rnd, x - rim, yb - u, rim * 2, u * 0.65, 60, 'rgba(40,20,6,0.35)', u * 0.002, 0.01, Math.PI / 2);
+      // adze facets: a dense skin of small interlocking scoops — each catches light on its lower lip and
+      // holds a shadow under its upper edge (arcs, not rings, so it reads hammered rather than bubbly)
+      for (let i = 0; i < 1100; i++) {
+        const h = BOWL0 + 0.015 + rnd() * (RUNE_BANDS[0] - 0.012 - BOWL0 - 0.015), th = (rnd() * 2 - 1) * Math.PI / 2;
+        const [px, py, cs] = gobAt(x, yb, u, h, th); if (cs < 0.12) continue;
+        const w = u * (0.009 + rnd() * 0.011) * cs, hh = u * (0.006 + rnd() * 0.005);
+        c.lineWidth = u * 0.0026; c.strokeStyle = `rgba(28,12,3,${(0.18 + rnd() * 0.22).toFixed(2)})`; c.beginPath(); c.ellipse(px, py, w, hh, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+        c.lineWidth = u * 0.002; c.strokeStyle = `rgba(255,228,185,${(0.1 + rnd() * 0.2).toFixed(2)})`; c.beginPath(); c.ellipse(px, py - hh * 0.3, w * 0.85, hh, 0, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
       }
-      // raised bands (light top edge, dark under-cut)
-      for (const h of [0.425, 0.62, 0.71, 0.945]) {
-        for (const [col, dy, lw] of [['rgba(0,0,0,0.7)', u * 0.008, 0.012], ['rgba(230,170,110,0.35)', -u * 0.004, 0.005]]) {
-          c.strokeStyle = col; c.lineWidth = u * lw; c.beginPath();
-          for (let k = -24; k <= 24; k++) { const [px, py] = gobAt(x, yb, u, h, (k / 24) * Math.PI / 2); c.lineTo(px, py + dy); }
-          c.stroke();
-        }
-      }
-      // runes carved between the bands (dark groove + catch-light)
-      for (let k = -6; k <= 6; k++) {
-        const th = (k / 6.6) * Math.PI / 2, [px, py, cs] = gobAt(x, yb, u, 0.83, th), s = u * 0.05, rr = RUNES[(k + 14) % RUNES.length];
-        for (const [col, off, lw] of [['rgba(4,2,0,0.85)', 0, 0.011], ['rgba(230,170,110,0.25)', u * 0.004, 0.004]]) {
+      // charring: soot creeping up from the foot and in from the far edges
+      c.fillStyle = lin(c, 0, yb - u, 0, yb - BOWL0 * u, ['rgba(0,0,0,0)', [0.55, 'rgba(10,5,2,0.15)'], 'rgba(8,4,2,0.8)']); c.fillRect(x - rim, yb - u * 1.05, rim * 2, u * 0.7);
+      for (let i = 0; i < 14; i++) { const h = R(BOWL0, 0.75), th = R(-1.5, 1.5) * (i % 3 ? 1 : 0.4), [px, py] = gobAt(x, yb, u, h, th); c.fillStyle = rad(c, px, py, 0, u * R(0.03, 0.08), ['rgba(8,4,2,0.55)', 'rgba(8,4,2,0)']); c.fillRect(px - u * 0.1, py - u * 0.1, u * 0.2, u * 0.2); }
+      // the crack: from the rim, jagged, down the left of centre
+      let [cx0, cy0] = gobAt(x, yb, u, 0.995, -0.32); const crack = [[cx0, cy0]];
+      for (let h = 0.98; h > 0.58; h -= 0.025) { const [px, py] = gobAt(x, yb, u, h, -0.32 + (rnd() - 0.5) * 0.06 + (0.98 - h) * 0.15); crack.push([px, py]); }
+      for (const [col, ox, lw] of [['rgba(255,220,170,0.3)', u * 0.003, 0.002], ['rgba(10,4,1,0.95)', 0, 0.0045]]) { c.strokeStyle = col; c.lineWidth = u * lw; c.beginPath(); crack.forEach(([px, py], i) => (i ? c.lineTo(px + ox, py) : c.moveTo(px + ox, py))); c.stroke(); }
+      // two incised lines and the runes between them
+      for (const h of RUNE_BANDS) for (const [col, dy, lw] of [['rgba(10,4,1,0.8)', 0, 0.005], ['rgba(240,205,160,0.35)', u * 0.004, 0.003]]) { c.strokeStyle = col; c.lineWidth = u * lw; ring(c, x, yb + dy, u, h); c.stroke(); }
+      c.fillStyle = 'rgba(30,14,4,0.25)'; c.beginPath(); ring(c, x, yb, u, RUNE_BANDS[1]); for (let k = 30; k >= 0; k--) { const [px, py] = gobAt(x, yb, u, RUNE_BANDS[0], -Math.PI / 2 + Math.PI * k / 30); c.lineTo(px, py); } c.fill();
+      for (let k = -11; k <= 11; k++) {
+        const th = (k / 11.6) * Math.PI / 2, [px, py, cs] = gobAt(x, yb, u, RUNE_H, th), s = u * 0.024, rr = RUNES[(k + 24) % RUNES.length];
+        for (const [col, off, lw] of [['rgba(4,2,0,0.9)', 0, 0.006], ['rgba(240,205,160,0.3)', u * 0.003, 0.0025]]) {
           c.strokeStyle = col; c.lineWidth = u * lw * Math.max(0.4, cs); c.beginPath();
           for (const [a, b, d, e] of rr) { c.moveTo(px + a * s * 0.5 * cs + off, py + b * s); c.lineTo(px + d * s * 0.5 * cs + off, py + e * s); }
           c.stroke();
         }
       }
     });
-    // sapphires in gold bezels on the band
-    for (let k = -3; k <= 3; k++) {
-      const th = (k / 3.6) * Math.PI / 2, [px, py, cs] = gobAt(x, yb, u, 0.665, th), r = u * 0.024;
-      c.save(); c.translate(px, py); c.scale(Math.max(0.25, cs), 1);
-      c.beginPath(); c.arc(0, 0, r * 1.45, 0, TAU); c.fillStyle = rad(c, 0, 0, 0, r * 1.45, ['#fff0b0', '#c8962e', '#5a3c0c'], -r * 0.5, -r * 0.6); c.fill();
-      c.strokeStyle = 'rgba(40,24,4,0.8)'; c.lineWidth = u * 0.003; c.stroke();
-      gem(c, 0, 0, r, '#2f6bff', '#081660', '#a8c8ff'); c.restore();
-    }
-    // the opening: dark well, a lip catching light
-    c.beginPath(); c.ellipse(x, yb - u, rim * 0.93, ry * 0.93, 0, 0, TAU); c.fillStyle = rad(c, x, yb - u, 0, rim, ['#02030a', '#0a0e22', '#1a1208']); c.fill();
-    c.lineWidth = u * 0.018; c.strokeStyle = metal(c, x - rim, 0, x + rim, 0, ['#1a0e05', '#6a4426', '#a87040', '#5a3a1e', '#140a04']); c.beginPath(); c.ellipse(x, yb - u, rim * 0.965, ry * 0.965, 0, 0, TAU); c.stroke();
-    inner(c, P, 'rgba(0,0,0,0.85)', u * 0.04, -u * 0.012, 0); // occlusion round the far side
+    inner(c, P, 'rgba(0,0,0,0.75)', u * 0.035, -u * 0.01, 0); // occlusion round the far side
+    // the opening: a thick lip and the dark well
+    c.beginPath(); c.ellipse(x, yb - u, rim * 0.92, ry * 0.92, 0, 0, TAU); c.fillStyle = rad(c, x, yb - u, 0, rim, ['#020309', '#0a0e22', '#1a1208']); c.fill();
+    c.lineWidth = u * 0.022; c.strokeStyle = lin(c, x - rim, 0, x + rim, 0, ['#1a0e05', '#6a4a2c', '#c9a47a', '#8a6444', '#140a04']); c.beginPath(); c.ellipse(x, yb - u, rim * 0.96, ry * 0.96, 0, 0, TAU); c.stroke();
   }
-  /* the light the flame throws on it: rim, upper bowl, runes and gems (drawn additively, tinted) */
+  /* the light the flame throws on it: rim, upper bowl and the runes (drawn additively, tinted) */
   function paintGobletLight(c, x, yb, u, col) {
     const P = gobletP(x, yb, u), rim = gobR(1) * u, ry = rim * GOB_E;
     within(c, P, c => {
-      c.fillStyle = lin(c, 0, yb - u, 0, yb - u * 0.55, [rgba(col, 0.32), rgba(col, 0.07), rgba(col, 0)]); c.fillRect(x - rim, yb - u * 1.1, rim * 2, u * 0.6);
-      c.fillStyle = lin(c, x - rim, 0, x + rim, 0, [rgba(col, 0.35), rgba(col, 0), rgba(col, 0), rgba(col, 0.35)]); c.fillRect(x - rim, yb - u * 1.1, rim * 2, u * 0.7);
-      for (let k = -6; k <= 6; k++) { // runes glow from within
-        const th = (k / 6.6) * Math.PI / 2, [px, py, cs] = gobAt(x, yb, u, 0.83, th), s = u * 0.05, rr = RUNES[(k + 14) % RUNES.length];
-        c.strokeStyle = rgba(col, 0.9 * cs); c.lineWidth = u * 0.007 * Math.max(0.4, cs); c.beginPath();
+      c.fillStyle = lin(c, 0, yb - u, 0, yb - u * 0.6, [rgba(col, 0.26), rgba(col, 0.05), rgba(col, 0)]); c.fillRect(x - rim, yb - u * 1.1, rim * 2, u * 0.55);
+      c.fillStyle = lin(c, x - rim, 0, x + rim, 0, [rgba(col, 0.28), rgba(col, 0), rgba(col, 0), rgba(col, 0.28)]); c.fillRect(x - rim, yb - u * 1.1, rim * 2, u * 0.7);
+      for (let k = -11; k <= 11; k++) { // the runes catch the firelight
+        const th = (k / 11.6) * Math.PI / 2, [px, py, cs] = gobAt(x, yb, u, RUNE_H, th), s = u * 0.024, rr = RUNES[(k + 24) % RUNES.length];
+        c.strokeStyle = rgba(col, 0.55 * cs); c.lineWidth = u * 0.004 * Math.max(0.4, cs); c.beginPath();
         for (const [a, b, d, e] of rr) { c.moveTo(px + a * s * 0.5 * cs, py + b * s); c.lineTo(px + d * s * 0.5 * cs, py + e * s); }
         c.stroke();
       }
     });
-    c.lineWidth = u * 0.012; c.strokeStyle = rgba(col, 1); c.beginPath(); c.ellipse(x, yb - u, rim * 0.965, ry * 0.965, 0, 0.15, Math.PI - 0.15); c.stroke();
-    c.lineWidth = u * 0.006; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.ellipse(x, yb - u, rim * 0.965, ry * 0.965, 0, 0.5, Math.PI - 0.5); c.stroke();
-    for (let k = -3; k <= 3; k++) { const [px, py, cs] = gobAt(x, yb, u, 0.665, (k / 3.6) * Math.PI / 2); spec(c, px - u * 0.006, py - u * 0.008, u * 0.03 * cs, u * 0.018, 0, 0.9, '255,255,255'); }
+    c.lineWidth = u * 0.014; c.strokeStyle = rgba(col, 1); c.beginPath(); c.ellipse(x, yb - u, rim * 0.96, ry * 0.96, 0, 0.15, Math.PI - 0.15); c.stroke();
+    c.lineWidth = u * 0.006; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.ellipse(x, yb - u, rim * 0.96, ry * 0.96, 0, 0.5, Math.PI - 0.5); c.stroke();
   }
-  /* the slip of parchment the Goblet spits out: aged, scorched at the edges, a name in ink */
-  function paintNameSlip(c, w, h) {
-    const rnd = rng(263), P = c => { c.moveTo(w * 0.04, h * 0.12); for (let i = 0; i <= 12; i++) c.lineTo(w * (0.04 + 0.92 * i / 12), h * (0.1 + (rnd() - 0.5) * 0.06)); for (let i = 0; i <= 8; i++) c.lineTo(w * (0.96 + (rnd() - 0.5) * 0.03), h * (0.1 + 0.8 * i / 8)); for (let i = 12; i >= 0; i--) c.lineTo(w * (0.04 + 0.92 * i / 12), h * (0.9 + (rnd() - 0.5) * 0.06)); c.closePath(); };
-    fillP(c, P, rad(c, w * 0.5, h * 0.5, 0, w * 0.6, ['#f6e8c4', '#e4cc98', '#b8945a']));
-    within(c, P, c => { speckle(c, rnd, 0, 0, w, h, 260, ['rgba(120,80,30,0.15)', 'rgba(255,255,240,0.2)'], 0.4, 1.6); });
-    inner(c, P, 'rgba(70,30,0,0.85)', w * 0.03, 0, 0); // scorched edges
+  /* the slip of parchment the Goblet spits out: torn, aged, scorched at the edges, a name hand-lettered in ink */
+  const GOBLET_NAMES = [['TANAKAN', 'PRAMOT'], ['MISAKHI', 'NISHIMURA']];
+  function paintNameSlip(c, w, h, name, seed) {
+    const rnd = rng(seed), P = c => { c.moveTo(w * 0.04, h * 0.1); for (let i = 0; i <= 14; i++) c.lineTo(w * (0.04 + 0.92 * i / 14), h * (0.08 + (rnd() - 0.5) * 0.07)); for (let i = 0; i <= 8; i++) c.lineTo(w * (0.96 + (rnd() - 0.5) * 0.04), h * (0.08 + 0.84 * i / 8)); for (let i = 14; i >= 0; i--) c.lineTo(w * (0.04 + 0.92 * i / 14), h * (0.92 + (rnd() - 0.5) * 0.07)); for (let i = 8; i >= 0; i--) c.lineTo(w * (0.04 + (rnd() - 0.5) * 0.04), h * (0.08 + 0.84 * i / 8)); c.closePath(); };
+    fillP(c, P, rad(c, w * 0.48, h * 0.45, 0, w * 0.6, ['#f3e4c0', '#e0c896', '#b08a52']));
+    within(c, P, c => {
+      speckle(c, rnd, 0, 0, w, h, 200, ['rgba(120,80,30,0.14)', 'rgba(255,255,240,0.18)'], 0.3, 1.2);
+      c.strokeStyle = 'rgba(120,90,50,0.25)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(w * 0.5 + (rnd() - 0.5) * 4, 0); c.lineTo(w * 0.5 + (rnd() - 0.5) * 4, h); c.stroke(); // a fold
+      c.fillStyle = rad(c, w * 0.95, h * 0.9, 0, w * 0.3, ['rgba(40,14,0,0.75)', 'rgba(60,24,0,0)']); c.fillRect(0, 0, w, h); // a scorched corner
+    });
+    inner(c, P, 'rgba(70,26,0,0.9)', w * 0.035, 0, 0); // scorched edges
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a1608';
-    c.font = `italic 500 ${h * 0.3}px "Playfair Display", Georgia, serif`; c.fillText('Harry Potter', w * 0.5, h * 0.52);
-    c.strokeStyle = 'rgba(42,22,8,0.6)'; c.lineWidth = h * 0.015; c.beginPath(); c.moveTo(w * 0.22, h * 0.72); c.quadraticCurveTo(w * 0.5, h * 0.78, w * 0.8, h * 0.7); c.stroke();
+    const fs = h * 0.25; c.font = `500 ${fs}px "Playfair Display", Georgia, serif`;
+    for (const [i, line] of name.entries()) {
+      const tw = c.measureText(line).width, sx = Math.min(1, (w * 0.82) / tw);
+      c.save(); c.translate(w * 0.5 + (rnd() - 0.5) * 2, h * (0.36 + 0.3 * i)); c.rotate((rnd() - 0.5) * 0.04); c.scale(sx, 1); c.fillText(line, 0, 0); c.restore();
+    }
   }
+  const GOB_UP = 0.36; // the cup's foot sits this far (× its height) above the frame's bottom: the star cap shows, the column runs off screen
   def('goblet', (A, o) => {
     const s = sideOf(o); let t = 0, acc = 0, flare = 0, nextFlare = R(3.5, 5);
-    const blue = Fire(A, ['#ffffff', '#d4ecff', '#79b0ff', '#2f62ff', '#16248a'], { buoy: 620, turb: 110, grow: 0.7, alpha: 0.75, max: 700 });
+    const blue = Fire(A, ['#e6f8ff', '#a8e2ff', '#5ab4ff', '#2f6cff', '#16248a'], { buoy: 620, turb: 110, grow: 0.7, alpha: 0.75, max: 700 });
     const red = Fire(A, ['#ffffff', '#ffe7a0', '#ff8a3a', '#ff3018', '#5a0808'], { buoy: 700, turb: 120, grow: 0.9, alpha: 0.85, max: 400 });
     const names = [], art = Art(A);
-    let img = null, flames = null, eAcc = 0;
+    let flames = null, eAcc = 0, sAcc = 0, who = Math.random() < 0.5 ? 0 : 1;
     return {
       update(dt) {
-        t += dt; const g = G(A), K = g.K, S = g.ch * 0.36, x = sideX(g, s, 0.3), rimY = g.bot - g.ch * 0.05 - S;
+        t += dt; const g = G(A), K = g.K, S = g.ch * GOB_S, x = sideX(g, s, 0.3), rimY = g.bot - GOB_UP * S - S;
         if (A.gpu) { // volumetric blue fire, a red flame that takes over on each flare, and rising blue embers
-          if (!flames) flames = [A.gpu.flame({ palette: 'blue', speed: 1.15, shape: 0.7 }), A.gpu.flame({ palette: 'red', speed: 1.35 })];
+          // the film's fire: tall, cyan, wispy — a broad body plus a taller, more turbulent sheet of licks on top
+          const CYAN = ['#bfeeff', '#5fc8ff', '#1f74f0', '#081a5c']; // no white-hot core: the film's fire is translucent cyan
+          if (!flames) flames = [A.gpu.flame({ colors: CYAN, speed: 1.05, shape: 0.6, turbulence: 1.6, intensity: 0.38 }), A.gpu.flame({ colors: CYAN, speed: 0.8, shape: 0.4, turbulence: 2.6, intensity: 0.7 }), A.gpu.flame({ palette: 'red', speed: 1.35 })];
           const fr = clamp(flare / 0.6, 0, 1);
-          flames[0].set({ x, y: rimY + 0.02 * S, w: 0.82 * S, h: 1.4 * S, alpha: this.fa * (1 - 0.5 * fr) });
-          flames[1].set({ x, y: rimY + 0.02 * S, w: 0.95 * S, h: 1.85 * S, alpha: this.fa * fr });
+          flames[0].set({ x, y: rimY + 0.02 * S, w: 0.62 * S, h: 1.0 * S, alpha: 0.7 * this.fa * (1 - 0.5 * fr) });
+          flames[1].set({ x: x + Math.sin(t * 0.6) * 0.03 * S, y: rimY + 0.02 * S, w: 0.95 * S, h: 1.65 * S, alpha: 0.85 * this.fa * (1 - 0.6 * fr) });
+          flames[2].set({ x, y: rimY + 0.02 * S, w: 0.95 * S, h: 1.45 * S, alpha: this.fa * fr });
+          // blue smoke curling off the top of the fire
+          sAcc += dt * 5;
+          while (sAcc >= 1 && !this.ending) { sAcc--; A.gpu.emit('smoke', { x: x + R(-0.15, 0.15) * S, y: rimY - R(0.8, 1.4) * S, vx: R(-20, 20) * K, vy: -R(30, 60) * K, drag: 0.3, life: R(3, 5), size0: R(0.15, 0.25) * S, size1: R(0.5, 0.8) * S, color: '#22345e' }); }
           eAcc += dt * 18;
           while (eAcc >= 1 && !this.ending) { eAcc--; A.gpu.emit('spark', { x: x + R(-0.2, 0.2) * S, y: rimY - R(0.2, 0.9) * S, vx: R(-30, 30) * K, vy: -R(120, 240) * K, gy: -40 * K, drag: 0.4, turb: 30 * K, life: R(1.2, 2.4), size: R(2, 3.5) * K, color: '#7fb0ff', intensity: 3 }); }
         }
-        acc += dt * (A.gpu ? (flare > 0 ? 20 : 45) : flare > 0 ? 120 : 230);
+        acc += dt * (A.gpu ? (flare > 0 ? 4 : 6) : flare > 0 ? 120 : 230);
         while (acc >= 1) { acc--; const sp = (R(-1, 1) + R(-1, 1)) / 2; blue.add(x + sp * 0.27 * S, rimY, R(-25, 25) * K, -R(40, 150) * K, R(0.08, 0.14) * S, R(0.45, 1.1)); }
         if (flare > 0) {
           flare -= dt;
           for (let i = 0; i < 6; i++) red.add(x + R(-0.22, 0.22) * S, rimY, R(-60, 60) * K, -R(120, 320) * K, R(0.1, 0.18) * S, R(0.5, 1.1));
         } else if (!this.ending && (nextFlare -= dt) <= 0) {
-          flare = 0.6; nextFlare = R(5.5, 8);
-          names.push({ x, y: rimY, vx: s * R(10, 40) * K, vy: -R(620, 700) * K, rot: 0, ph: R(0, TAU), age: 0 }); // shoots up, then drifts down like a leaf, face-on
+          flare = 0.6; nextFlare = R(5.5, 8); who = 1 - who; // the two names take turns
+          names.push({ who, x, y: rimY, vx: -s * R(120, 160) * K, vy: -R(760, 840) * K, rot: 0, age: 0, glide: false,
+            ph: R(0, TAU), swing: R(1.7, 2.4), amp: R(110, 160), flip: 0, spin: R(6, 9) * (Math.random() < 0.5 ? -1 : 1), yaw: R(0, TAU) }); // shoots up tumbling, then flutters down
           A.burst(x, rimY, { c: ['#ff5a2a', '#ffb04a', '#ffffff'], n: [26, 36], g: 300, drag: 1.2, speed: [200, 520], dir: -Math.PI / 2, spread: 0.7, life: [0.6, 1.3] });
         }
         blue.update(dt); red.update(dt);
-        for (const n of names) { n.age += dt; n.vy = Math.min(n.vy + 1100 * K * dt, 45 * K); n.x += (n.vx + Math.sin(n.age * 2.4 + n.ph) * 40 * K) * dt; n.y += n.vy * dt; n.rot = 0.18 * Math.sin(n.age * 2.4 + n.ph); }
-        while (names.length && names[0].age > 5) names.shift();
+        // the wind: a light steady drift from the goblet toward the middle of the screen, with slow gusts that come and go
+        const gust = Math.sin(t * 0.29 + 0.7) * Math.max(0, Math.sin(t * 0.13 + 1.9)), wind = -K * s * (30 + 150 * gust);
+        for (const n of names) {
+          n.age += dt;
+          if (!n.glide) { // thrown up out of the fire, tumbling end over end, until gravity turns it round
+            n.vx *= Math.exp(-0.7 * dt); n.vy += 1150 * K * dt; n.x += n.vx * dt; n.y += n.vy * dt;
+            n.flip += n.spin * dt; n.rot += n.spin * 0.08 * dt;
+            if (n.vy > 0) n.glide = true;
+          } else { // a falling sheet of paper: a pendulum glide that sinks fastest mid-swing and stalls at each end
+            n.ph += n.swing * dt;
+            const cs = Math.cos(n.ph), sn = Math.sin(n.ph);
+            const vxT = wind + n.amp * K * cs, vyT = K * (50 + 130 * cs * cs - 20 * sn * sn);
+            n.vx += (vxT - n.vx) * Math.min(1, 2.4 * dt); n.vy += (vyT - n.vy) * Math.min(1, 2.8 * dt);
+            n.x += n.vx * dt; n.y += n.vy * dt;
+            n.rot += (0.42 * sn + -0.12 * gust * s - n.rot) * Math.min(1, 3 * dt); // pitches up at the end of each swing, leans into the wind
+            // flips: a tumble now and then (more in a gust), that slows and settles face-up again
+            if (Math.abs(n.spin) < 1.5 && Math.random() < dt * (0.08 + 0.5 * Math.abs(gust))) n.spin = R(5, 8) * (n.vx < 0 ? -1 : 1);
+            n.spin *= Math.exp(-0.9 * dt); n.flip += n.spin * dt;
+            if (Math.abs(n.spin) < 1.5) n.flip += (Math.round(n.flip / TAU) * TAU - n.flip) * Math.min(1, 1.4 * dt);
+          }
+        }
+        for (let i = names.length - 1; i >= 0; i--) if (names[i].y > g.H + g.ch * 0.15 || names[i].x < -g.ch * 0.3 || names[i].x > g.W + g.ch * 0.3) names.splice(i, 1); // flutters down and out of the bottom of the screen
       },
       dispose() { flames?.forEach(fl => fl.remove()); flames = null; },
       draw() {
-        const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * 0.36, x = sideX(g, s, 0.3), yb = g.bot - g.ch * 0.05, rimY = yb - S;
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, S = g.ch * GOB_S, x = sideX(g, s, 0.3), yb = g.bot - GOB_UP * S, rimY = yb - S;
         const fl = 0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 7.3), fr = clamp(flare / 0.6, 0, 1);
-        const aw = S * 0.82, ah = S * 1.26, ax = aw / 2, ay = S * 1.06; // art box: goblet base at (ax, ay)
+        const aw = S * 0.82, ah = S * (1.26 + PED_H), ax = aw / 2, ay = S * 1.06; // art box: the cup's foot line at (ax, ay), the pedestal below it
         const body = art('body', aw, ah, c => paintGoblet(c, ax, ay, S));
         const litB = art('litB', aw, ah, c => paintGobletLight(c, ax, ay, S, '#6fa8ff'));
         const litR = art('litR', aw, ah, c => paintGobletLight(c, ax, ay, S, '#ff6a2a'));
         c.globalCompositeOperation = 'lighter';
-        glow(c, x, rimY - S * 0.3, g.ch * 0.75, '#2f62ff', 0.16 * fl * f);
+        glow(c, x, rimY - S * 0.3, g.ch * 0.75, '#2f62ff', 0.09 * fl * f);
         if (fr > 0) glow(c, x, rimY - S * 0.3, g.ch * 0.7, '#ff4a1a', 0.3 * fr * f);
-        glow(c, x, yb + S * 0.06, S * 0.7, '#3d6bff', 0.12 * fl * f); // light pooling on the pedestal
+        glow(c, x, yb, S * 0.6, '#3d8bff', 0.1 * fl * f); // light pooling on the star cap
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = f;
         c.drawImage(body, x - ax, yb - ay, aw, ah);
         c.globalCompositeOperation = 'lighter';
@@ -701,11 +937,20 @@
         if (fr > 0) { c.globalAlpha = f * fr; c.drawImage(litR, x - ax, yb - ay, aw, ah); }
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
         blue.draw(c, f); red.draw(c, f);
-        const pw = g.ch * 0.2, ph = pw * 0.62; img = art('name', pw, ph, c => paintNameSlip(c, pw, ph), fontsTag());
+        // a real slip: about a third of the rim across, small enough to flutter, still readable
+        const pw = g.ch * 0.15, ph = pw * 0.56;
         for (const n of names) {
-          const a = f * (1 - sm(4, 5, n.age)), size = g.ch * 0.16;
-          c.globalCompositeOperation = 'lighter'; glow(c, n.x, n.y, size * 0.8, '#ff7a2a', 0.35 * a); c.globalCompositeOperation = 'source-over';
-          const flip = Math.max(0.35, Math.abs(Math.cos(n.age * 1.3 + n.ph))); put(c, img, n.x, n.y, pw, ph, n.rot, flip, 1, a);
+          // seen in 3D: tipping about its long axis squashes it top-to-bottom (past edge-on we see the blank back),
+          // with a little yaw as it swings; the side turned away from us falls into shade
+          const tip = Math.cos(n.flip + 0.5 * Math.sin(n.ph)), yaw = 0.82 + 0.18 * Math.cos(n.yaw + n.age * 1.3);
+          const back = tip < 0, sy = Math.max(0.05, Math.abs(tip));
+          const img = back ? art('slipBack' + n.who, pw, ph, c => paintNameSlip(c, pw, ph, [], 263 + n.who * 31), 'back')
+            : art('name' + n.who, pw, ph, c => paintNameSlip(c, pw, ph, GOBLET_NAMES[n.who], 263 + n.who * 31), fontsTag());
+          const a = f, hot = 1 - sm(0.2, 1.6, n.age); // its edges glow as it leaves the fire, then cool
+          c.globalCompositeOperation = 'lighter'; glow(c, n.x, n.y, pw * (0.7 + 0.5 * hot), '#ff7a2a', (0.08 + 0.4 * hot) * a); c.globalCompositeOperation = 'source-over';
+          put(c, img, n.x, n.y, pw, ph, n.rot, yaw, sy * (back ? -1 : 1), a);
+          const shade = (1 - sy) * 0.55 + (back ? 0.12 : 0); // turning edge-on darkens it
+          if (shade > 0.02) put(c, art('slipDark' + n.who, pw, ph, c => { paintNameSlip(c, pw, ph, [], 263 + n.who * 31); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#120a04'; c.fillRect(0, 0, pw, ph); }, 'dark'), n.x, n.y, pw, ph, n.rot, yaw, sy * (back ? -1 : 1), a * shade);
         }
       },
     };

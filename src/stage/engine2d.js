@@ -1004,20 +1004,26 @@ import { HEROES } from './heroes.js';
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const REEL_SWAP = 0.1, REEL_DUR = 0.36; // seconds: when the font is cut in, and the whole glitch (match .reel in styles.css)
   let reel = null, tagShown = false;
+  // every film's lettering is fetched up front, so a reel change never cuts to a font that is still downloading
+  if (document.fonts) for (const sc of SCENES) if (sc.font?.family) document.fonts.load(`${sc.font.style || 'normal'} ${sc.font.weight || 400} 40px ${sc.font.family}`, '#MeenToBeWithMi').catch(() => {});
   function applyFont(f = {}) {
     const vars = { family: f.family, style: f.style, weight: f.weight, size: f.size, spacing: f.spacing, case: f.case };
     for (const [k, v] of Object.entries(vars)) v == null ? tagText.style.removeProperty(`--tag-${k}`) : tagText.style.setProperty(`--tag-${k}`, String(v));
   }
+  const REEL_FIRST = 1.6; // the first film starts 2.6 s after load; its lettering cuts in once the hashtag has risen in (styles.css .hashtag `rise`, done at 3.9 s)
+  function startReel() { tagEl.classList.remove('reel'); void tagText.offsetWidth; tagEl.classList.add('reel'); } // (re)start the CSS animation
   function tagTransition(f) {
-    // the first film: the intro animation brings it in; reduced motion: a straight cut
-    if (!tagShown || calm.matches) { tagShown = true; reel = null; tagEl.classList.remove('reel'); applyFont(f); return; }
-    if (reel) applyFont(reel.f); // a glitch still running: land it first
-    tagEl.classList.remove('reel'); void tagText.offsetWidth; tagEl.classList.add('reel'); // (re)start the CSS animation
-    reel = { t: 0, f, swapped: false };
+    if (calm.matches) { tagShown = true; reel = null; tagEl.classList.remove('reel'); applyFont(f); return; } // reduced motion: a straight cut
+    if (!tagShown) { tagShown = true; reel = { t: -REEL_FIRST, f, swapped: false, waiting: true }; return; } // rises in the default lettering, then reel-changes
+    if (reel && !reel.waiting) applyFont(reel.f); // a glitch still running: land it first
+    // start it on the NEXT frame: a new film's first frame paints all its art (and compiles its shaders), and a
+    // glitch started inside that stall would play out unseen
+    reel = { t: -1e-6, f, swapped: false, waiting: true };
   }
   function stepReel(dt) { // timed on the show's clock, so it never drifts from the frames around it
     if (!reel) return;
     reel.t += dt;
+    if (reel.waiting) { if (reel.t < 0) return; reel.waiting = false; reel.t = 0; startReel(); }
     if (!reel.swapped && reel.t >= REEL_SWAP) { reel.swapped = true; applyFont(reel.f); }
     if (reel.t >= REEL_DUR) { reel = null; tagEl.classList.remove('reel'); }
   }
