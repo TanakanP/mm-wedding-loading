@@ -247,8 +247,8 @@ body.idle .picker:not(:hover) { opacity: 0; }
 .picker:hover .picker-head, .picker:hover .picker-list { display: block; }
 .picker-head { margin-top: 6px; padding: 6px 10px; background: rgba(10, 6, 9, 0.88); border: 1px solid rgba(217, 185, 119, 0.3); border-bottom: none; border-radius: 4px 4px 0 0; }
 .picker-state { cursor: pointer; color: #d9b977; }
-.picker-list { margin: 0; padding: 4px 0; list-style: none; max-height: 70vh; overflow-y: auto; width: 380px; background: rgba(10, 6, 9, 0.88); border: 1px solid rgba(217, 185, 119, 0.3); border-radius: 0 0 4px 4px; }
-.picker-list li { display: flex; gap: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-list { margin: 0; padding: 4px 0; list-style: none; max-height: 80vh; overflow-y: auto; width: 700px; columns: 2; column-gap: 0; /* two columns so all 30 films show without scrolling */ background: rgba(10, 6, 9, 0.88); border: 1px solid rgba(217, 185, 119, 0.3); border-radius: 0 0 4px 4px; }
+.picker-list li { break-inside: avoid; display: flex; gap: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .picker-list li:hover { background: rgba(217, 185, 119, 0.18); }
 .picker-list li.on { color: #f1dcaa; background: rgba(217, 185, 119, 0.28); }
 .picker-list .n { color: rgba(255, 250, 243, 0.4); font-variant-numeric: tabular-nums; }

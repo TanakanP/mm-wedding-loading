@@ -1012,6 +1012,9 @@ import { HEROES } from './heroes.js';
     for (const [k, v] of Object.entries(vars)) v == null ? tagText.style.removeProperty(`--tag-${k}`) : tagText.style.setProperty(`--tag-${k}`, String(v));
     // a film on a bright set can colour its hashtag (Barbie's hot pink): `color`, and `shadow` for the glow round it
     tagText.style.color = f.color || ''; tagText.style.textShadow = f.shadow || '';
+    // poster lettering filled with a gradient (Kung Fu Hustle's red-to-gold): `fill` is a CSS image painted inside the letters.
+    // text-shadow would show through see-through letters, so such a film draws its outline with `filter` drop-shadows instead
+    const st = tagText.style; st.backgroundImage = f.fill || ''; st.webkitBackgroundClip = st.backgroundClip = f.fill ? 'text' : ''; st.webkitTextFillColor = f.fill ? 'transparent' : ''; st.filter = f.filter || '';
     // a title set in two weights (About Time's "aboutTime"): the words in `mix.words` take `mix.weight`
     if (f.mix) tagText.innerHTML = TAG.replace(new RegExp(`(${f.mix.words.join('|')})`, 'g'), '<b class="tag-mix">$1</b>');
     // a film whose lettering spells it its own way (Back to the Future's "<" is the font's arrow)

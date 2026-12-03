@@ -1,0 +1,8 @@
+{
+  "enabledPlugins": {
+    "vercel@claude-plugins-official": false,
+    "unity@claude-plugins-official": false,
+    "parallax-threejs@claude-plugins-official": false,
+    "superpowers@claude-plugins-official": false
+  }
+}

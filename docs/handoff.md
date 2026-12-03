@@ -30,6 +30,9 @@ The process and tracker are in `docs/scene-revision-checklist.md`.
 - Dev hooks follow `window.__x()` / `__xHold(bool)` / `__xS()` (for example `__rewind`, `__bow`, `__bowAt`, `__roar`, `__coco`, `__blues`).
 - Every changed scene was checked at 60 fps, with a clean console and logo top 237.4 (the logo never shifts). `vite build` passes.
 
+**Next: seven new films (reel 24–30, pack 37/38/39/42/43/44/50).** Plan, scene options, font candidates and the
+definition of done are in `docs/plan-films-24-30.md`; tracker rows added as "not started".
+
 **Open points for the owner:**
 - The MOTU fix adds `memeSlot` with `src/assets/motu-meme.webp`, a cartoon He-Man image: a copyrighted character, unlike
   the rest of the reel. Keep or swap is the owner's call.
@@ -454,3 +457,261 @@ Font: the owner picked **Fredoka** (600). It's added to the Google Fonts link in
 - **Odyssey grip:** the flat box (sized to hide under the old fist) is now a waisted, round-shaded riser a touch wider than the limbs' base. It has leather thong wraps, thin rounded bronze collars and a small horn arrow-rest on the string side.
 - **Odyssey limbs:** `obLimb` keeps each limb straight and centred through the grip (s ≤ s0, the grip's half-length) and starts the curve at the collar, easing in over the first 8 %. Before, the limbs left from the grip's left edge. The tips and string are unchanged.
 - **About Time clock:** `timeRewind` repainted for the bright evening. It has a faint smoky face, dark bronze ticks, ring and hands with thin gold highlights, and deep amber, rose and plum afterimages. `.fx-rewind` in `styles.css` switches from `screen` to `normal` blending, because screen made the clock vanish on the bright sky.
+
+## Unattended batch 2: reel 24–30 (pack 37/38/39/42/43/44/50)
+
+Plan and options: `docs/plan-films-24-30.md`. The owner picked the scenes (Alice: "cards in the wind" instead of the ★ option)
+and asked for an unattended batch: no approval rounds, fonts skipped (every new film keeps Playfair for now).
+Dev server for this checkout: `.claude/launch.json` → `screensaver-threejs` (port 5184). Port 5180 is the old worktree's server.
+
+### 24 Kung Fu Hustle, draft 1 (`pigstyAlley`, prefix `KH`/`kh`)
+- Chosen: **Pigsty Alley at golden hour** (bright). Passed over: the lollipop poster wall, the palm crater from above, the guzheng.
+- Cached `back`: sky with the sun behind the far roofs (0.8, 0.09), soft high cloud; the ring of tenements as 30 facade panels round
+  an ellipse (`khRing`, drawn far → near; `khPanel` paints plaster with grime, four storeys, doors and shutters, balconies with
+  balustrades and towels, tiled eave and roof slope, water tanks, red signboards); the yard with long shadows toward us, stones, a
+  glazed water jar and two barrels on the left (bottom centre kept clear for the title). Cached `shafts` (half-res, blurred).
+- Per frame: laundry on four lines strung high (skipped over the monogram), 70 dust motes, three swallows, shafts breathing, the
+  bright-logo glow and drop-shadow.
+- Gimmick (every 10–13 s, first 4.5 s): gold gathers at the top, the Buddhist Palm (`paintPalm`, cached 512 px sprite) descends with
+  rays, lands at 1.45 s: white-gold flash, `letterGlow('fx-palm')`, GPU glow + 34 sparks, two dust rings roll out over the yard,
+  dust puffs; fades by 3.4 s. Hooks: `__palm()`, `__palmAt(a)` (freezes), `__palmS()`.
+- Checks: 115–120 fps with the pane visible (the display runs at 120 Hz), console clean, logo top 237.4.
+
+### 25 Chainsaw Man – Reze Arc, draft 1 (`festivalFireworks`, prefix `CM`/`cm`)
+- Chosen: **the summer festival fireworks** from a wooden railing over the river (night; no characters). Passed over: the café in
+  the rain, the school pool at night, the phone booth.
+- Cached `back`: night sky with stars and old firework smoke lit from below, two hill ridges with lights, the town along the bank
+  (roofs, lit windows, striped yatai awnings), five strings of paper lanterns, the river with stretched light reflections, the
+  railing (`paintCmRail`, with a warm top rim from the town). `rail-lit` is a mask of the rail's top edges, flashed by the bursts.
+- Per frame: shells rise with a trail and burst as GPU sparks (chrysanthemum, peony, willow, ring; 100–170 sparks each, never over
+  the monogram), each burst lighting the sky, the water below it and the railing; lantern glints on the water.
+- Gimmick (every 10–13 s, first 4.8 s): a big shell climbs from the river to the monogram and bursts as a pink heart inside a gold
+  ring, `letterGlow('fx-hanabi')` pink-gold, glitter crackles round the letters. Hooks: `__hanabi()`, `__hanabiS()`.
+- Checks: 120 fps (worst frame 11 ms), console clean, logo top 237.4.
+
+### 26 Demon Slayer: Infinity Castle, draft 1 (`infinityCastle`, prefix `IC`/`ic`)
+- Chosen: **falling through the Infinity Castle** (night/amber, like the poster). Passed over: the wisteria forest, the crossed blades.
+- One cached `tunnel`: wooden halls in one-point perspective on the monogram (`paintIcTunnel` → `icSide` per side: shoji walls
+  lit from behind with one bay open, coffered ceilings with paper lanterns, polished plank floors with a lit step). Every third
+  hall is turned on its side. It is self-similar (three halls per halving of size; the design depends only on k mod 3), so
+  drawing it at 2^p, p looping, is a seamless endless fall. A second, edge-feathered copy (`tunnel-in`) at half scale keeps the
+  depths sharp. No per-frame geometry: two scaled `drawImage`s.
+- Per frame: the fall (one octave per 7 s), lantern flicker, screen-space darkness gathering behind the logo, 60 embers streaming past.
+- Gimmick (every 10–13 s, first 4.5 s): the biwa strum. A flash in the depths, two rings of light run out along the halls, the
+  castle lurches about a storey forward, then a wheel of GPU flame turns round the monogram for 2.5 s with
+  `letterGlow('fx-kagura')` orange. Hooks: `__biwa()`, `__biwaS()`.
+- Checks: 120 fps (worst 10 ms), console clean, logo top 237.4. The loop seam was not checked frame by frame; it follows from the design.
+
+### 27 Stranger Things, draft 1 (`lightsWall`, prefix `ST`/`st`)
+- Chosen: **the Christmas-lights alphabet wall** at night. Passed over: the Snow Ball, the bikes at night.
+- Cached `room`: faded olive 70s wallpaper (stripes, flower print, stains), A–H / I–L · M–Q / R–Z brushed in black paint with
+  drips (`stLetters` lays them out; the middle row splits round the monogram), the green wire looping bulb to bulb, each C9 bulb's
+  dark glass and socket, a lamp at the left, the sofa back across the bottom, a night dim. (An old TV on the right was tried and
+  removed: it covered "Z" and read as a flat blue box.)
+- Per frame: every bulb's light (wall pool, glow, glass, hot core), a slow twinkle.
+- Gimmick (every 11–14 s, first 4.5 s): the room dims and the bulbs spell **M-E-E-N … M-I** one at a time (0.52 s each), every
+  bulb surges, a red crackle runs along each row of the string, then `letterGlow('fx-upside')` lights the monogram neon red like
+  the title. Hooks: `__spell()`, `__spellAt(a)`, `__spellS()`.
+- Checks: 120 fps (worst 10.5 ms), console clean, logo top 237.4.
+
+### 28 WandaVision, draft 1 (`sitcomRoom`, prefix `WV`/`wv`)
+- Chosen: **the 1950s sitcom living room in black and white** (after the first still). Passed over: the stack of TVs, the Hex wall.
+- Cached `room` in full colour (`paintWvRoom`: sage trellis wallpaper, a picture rail, the window behind the monogram with an
+  out-of-focus garden and picket fence, sheers, rose drapes and valance, the white panelled door with its round window, a shelf of
+  vases, a lit floor lamp, the wooden console TV with rabbit ears, a plant, honey floorboards, an oval rug), then `room-bw` made
+  from it with `grayscale(1) sepia(0.16) contrast(1.12)`. Cached `screen`: scan lines plus a curved-screen vignette.
+- Per frame: the black-and-white set with a slight gate weave. (A per-frame `overlay` grain halved the frame rate and was removed;
+  the mood's grain does the job.)
+- Gimmick (every 11–14 s, first 4.5 s): seven red wisps of chaos magic curl in from the edges to the monogram, the letters glow
+  red (`letterGlow('fx-hex')`), colour bleeds out from the monogram in a soft-edged circle (1.5–3.0 s) and holds, then a burst of
+  TV static at 5.4 s and it's black and white again. Hooks: `__hex()`, `__hexAt(a)`, `__hexS()`.
+- Checks: 120 fps steady (the first bleed hitched once at 185 ms; the colour copy is now kept uploaded), console clean, logo top 237.4.
+
+### 29 Loki, draft 1 (`timelineTree`, prefix `LK`/`lk`)
+- Chosen: **the timelines grown into a tree at the end of time** before the poster's clock face (night). Passed over: the TVA
+  office, Lamentis-1.
+- Cached: `void` (deep green-black, soft nebulae, stars), `clock` (1200 px bronze face with Roman numerals and ticks, turned
+  slowly per frame round the monogram), `tree` and a third-size blurred `tree-glow` from `lkTree` (a seeded recursive tree, about
+  1,000 curved segments, each keeping its parent). The tree is cleared under the studio line and under the title.
+- Per frame: up to 22 pulses of light running root → tip along random branches, the bloom breathing, motes rising.
+- Gimmick (every 10–13 s, first 4.5 s): a new timeline sprouts from the trunk and races to the monogram, winds round it in three
+  green and gold rings, `letterGlow('fx-timeline')` green, then an orange TemPad door opens behind the letters (2.0–3.8 s), fizzing
+  at its edges, and snaps shut. Hooks: `__branch()`, `__branchAt(a)`, `__branchS()`.
+- Checks: 118 fps (worst 12 ms), console clean, logo top 237.4.
+
+### 30 Alice in Borderland, draft 1 (`cardWind`, prefix `AB`/`ab`, bright)
+- Chosen (owner's pick): **cards in the wind** over an empty Tokyo at dawn. Passed over: the Shibuya crossing, the game arena.
+- Cached: `sky` (`paintAbSky`: dawn gradient, warm clouds, the skyline in lilac haze, the ivy-covered cylinder tower, a parapet
+  in the foreground), one sprite per card face (`paintAbCard`: number cards with pips, court cards with only a crown and the
+  letter, no figures) and a card back.
+- Per frame: 30 cards tumbling in 3D (scale by depth, flipping, lit and shaded as they turn), a blimp drifting. Cards fade to 25%
+  over the monogram and over the hashtag line.
+- Gimmick (every 10–13 s, first about 4.5 s): the **K♥ and Q♥** whirl in and land either side of the monogram, flip face up, flash,
+  `letterGlow('fx-hearts')` lights the letters rose, sparks fly, then the two cards blow away. Hooks: `__kq()`, `__kqAt(a)`, `__kqS()`.
+- Bright scene: `bright: true` + `brightLogo` (glow `#fff0e4`, ink `60,30,50`), no dark veil.
+- Checks: about 118 fps (worst 17 ms), console clean, logo top 237.4.
+- To look at: the hashtag sits on the bright horizon band and reads a bit faint.
+
+### Batch 2 wrap-up (reel 24–30)
+- All seven are **draft 1, unattended**. The tracker rows say "draft, unattended" and nothing is ticked. Fonts are still
+  Playfair on all seven. Font candidates are in `docs/plan-films-24-30.md`. Nothing is committed.
+- Cut check (picker jumps after boot, worst frame in the first 2.5 s). Chainsaw Man 17, Kung Fu Hustle 10, Infinity Castle 43,
+  Stranger Things 33, WandaVision 33, Loki 9, Alice 9 ms. Old films are 9–33 ms. Before the fix, Loki was 383 and Chainsaw Man 92–183.
+- The fix: a canvas `filter` left on while drawing blurs **each draw call**, and the cost lands on the first frame the layer is
+  shown. Canvas draws are deferred, so `Art` build timings look cheap and the frame that first shows the layer pays instead. Two changes:
+  - New `blurred(c, px, fn)` in the toolkit paints a group sharp, then blurs it once. Chainsaw Man's clouds and river streaks use it.
+  - Loki's `tree-glow` and Chainsaw Man's `rail-lit` now blur a sharp `-raw` layer.
+  Older films still use per-call blur in places, but they measure fine.
+- The full reel at `?dur=4` ran with no console errors. `vite build` passes.
+
+### 24 Kung Fu Hustle, draft 2 (owner's notes)
+- **Floor props redone** (`paintKhProps`, baked into the cached `back` layer, so no per-frame cost).
+  - The glazed water vat is a turned 3D form. It has a dark tenmoku glaze lit from the sun's side (right), a sharp gloss
+    streak and hot glint, a cool sky reflection on the left, and a thrown ridge at the shoulder. It also has faint crazing
+    in the glaze and an unglazed clay foot with rounded runs of glaze over it.
+  - Its mouth holds dark water that mirrors the sky and the sun, with a rolled lip, chips in the glaze, and a wooden ladle
+    resting in it.
+  - The two buckets are tapered staves with grain and iron hoops, an open top showing the dark inside, and warm bounce from
+    the yard on their left sides.
+  - Shadows: each prop casts a soft shadow sheared down-left, toward us (the sun is behind the ring, top right; before, the
+    shadows fell the wrong way). Under each base there's contact occlusion, and a damp ring of earth round the vat.
+- **Palm gimmick rewritten** (`KH_HIT = 4.6`).
+  - 0–1 s: the palm fades in behind the monogram.
+  - 0.3–4.6 s: it charges the whole way. Sparks stream in from all round, thicker and hotter as it charges. A flickering
+    orange aura (`palm-aura`, blurred once from the sprite) builds, three rings of force contract toward the palm faster and
+    faster, the rays lengthen, the palm turns white-hot and the letters warm to gold.
+  - 4.6 s: release. Flash, a bigger burst (80 sparks), and the dust rings rolling out over the yard; it fades out by about 5.9 s.
+  - Hooks unchanged: `__palm()`, `__palmAt(a)`, `__palmS()`.
+- **Font:** Bowlby One (Google Fonts, added to the `index.html` link), size 0.84, ink 276 px. Coloured like the poster title: a
+  red → orange → yellow gradient top to bottom with a black outline. New optional `font` keys, handled in `engine2d.js` `applyFont`:
+  - `fill`: a CSS image painted inside the letters (background-clip: text);
+  - `filter`: the outline as stacked `drop-shadow`s, since a text-shadow would show through gradient-filled letters. Set
+    `shadow: 'none'` with it.
+  Other films clear both.
+- Checks: steady 120 fps (worst 9 ms); 87–95 fps while the palm charges. Cut in 9 ms, logo top 237.4, console clean,
+  `vite build` passes.
+
+### 24 Kung Fu Hustle: approved by the owner.
+
+### 25 Chainsaw Man, font
+- No fan font downloaded, so a Google fallback: **Dela Gothic One** (added to the `index.html` link). It's heavy, square-cut
+  and mixed-case, like the poster's white title. Black Ops One (stencil) was the runner-up; Bungee, Rubik Mono One, Russo One
+  and Rampart One were also compared.
+- Off-white letters flecked with black ink splatter (the poster's title) via the new `fill` key: 16 seeded radial-gradient
+  dots over a flat off-white. A dark drop-shadow plus a faint magenta glow, via `filter`, keeps them readable over the night sky.
+- Size 0.82, ink 281 px, logo top 237.4, console clean, `vite build` passes.
+
+### 25 Chainsaw Man: font approved by the owner.
+
+### 26 Demon Slayer, font
+- No fan font downloaded, so a Google fallback: **Cinzel 900** (the `index.html` link now asks for Cinzel 600 and 900). Its
+  lowercase are small caps, so "#MeenToBeWithMi" gets the poster's bigger initials, like the D and S in "DEMON SLAYER".
+  Compared against Cinzel Decorative, Zen Antique, Yuji Syuku, Kaisei Tokumin, Shippori Mincho B1 and Yuji Boku.
+- Black letters with worn edges, a white outline and a soft red glow, like the poster's red brush ring.
+  - The worn edges come from a new SVG filter, `#tag-rough`, in `index.html` (fractal noise → displacement 2.2). Any film
+    can borrow it from `font.filter` with `url(#tag-rough)`.
+  - The outline and glow are `drop-shadow`s after it.
+- Size 0.9, ink 285 px, logo top 237.4, console clean, `vite build` passes.
+
+### 26 Demon Slayer: font approved by the owner.
+
+### 27 Stranger Things, draft 2 (owner's notes: too dark, the lit letter can't be seen at lights-out, the lamp is out of place) + font
+- **Too dark / hazy.** Two causes:
+  - The room's night overlay was 55%; it's now 28%, and the mood exposure goes 1.02 → 1.1.
+  - The real culprit for the wash was the GPU bloom (1.3 at threshold 0.5): the wallpaper was bright enough to bloom into a big
+    pink-orange haze over the middle and right. It's now bloom 0.6 at threshold 0.85, so only the bulbs bloom.
+  - The film's first ~5 s still look hazy: that's the opening transition, not the room.
+- **Letters.** The painted alphabet is its own cached layer (`paintStLetters`), drawn *after* the bulbs' light, so every letter
+  stays a crisp black silhouette in its pool instead of being greyed by additive light.
+- **Lights out.** The speaking bulb now stays on for most of its 0.52 s beat (a crisp on/off envelope, not a brief sine peak) and
+  throws a big pool of its own colour plus a warm white core round its letter. The letter stands out black in the lit patch:
+  you can read M-E-E-N … M-I.
+- **Lamp.** It moved onto a dark wooden end table at the end of the sofa, fully in frame, left of the R. The pleated shade glows
+  from inside and its light is local: cones up and down the wall and a soft pool. It used to fill the whole frame with a
+  radial that tinted the left half.
+- **Font:** Young Serif (Google Fonts, added to the `index.html` link), the nearest free face to the title's ITC Benguiat; Yeseva
+  One was the runner-up. Also compared: Fraunces, Gloock, Rozha One, Abril Fatface and Libre Caslon Display.
+  - Styled like the title: dark-filled letters with a red outline (8 text-shadows) and a red neon glow.
+  - Size 0.9, ink 271 px.
+- Checks: logo top 237.4, console clean, 111–120 fps (the first lights-out has one 58 ms warm-up frame; later runs 25 ms),
+  `vite build` passes.
+
+### 27 Stranger Things: approved by the owner.
+
+### 28 WandaVision, draft 2 (owner's notes: make every component more VFX-realistic; do the font)
+- **Room repainted** (`paintWvRoom`, still one cached layer, same layout; the black-and-white / colour-bleed gimmick is unchanged):
+  - Wall: sage floral wallpaper from a seeded pattern tile (leaf sprigs, small roses), paper tooth, soft daylight round the
+    window, darker ceiling line and corners, the lamp's warm pool and blurred light cones; cornice and picture rail with cast shadows.
+  - Floor: honey boards converging in perspective, per-board tone, grain and joints, the window and lamp mirrored in the varnish,
+    a lit skirting board with contact occlusion.
+  - Window: casing, a defocused garden (trees, hedge, picket fence, each blurred by depth), sheers in folds, glass reflections,
+    lit/shaded sash bars and a sill with its shadow; dimmed a little because the monogram sits on it.
+  - Drapes: rose damask in uneven lit folds with a woven pattern and wall shadows; swagged valance with fringe trim.
+  - Door: casing shadow, bevelled recessed panels, brass porthole with glass sheen, brass knob, rosette, keyhole and hinges.
+  - Lamp: brass pole and base with a specular, drum shade lit from inside with pleats and a bright bottom rim, floor pool.
+  - Shelves: bigger glossy vases (shaded body, highlight, rim, shadow on the wall), wooden boards with brackets.
+  - Rug: braided rings with stitching, a sheen and a soft shadow. TV: walnut cabinet with grain, brass bezel, curved CRT
+    reflecting the window, speaker cloth, chrome knobs and rabbit ears. Plant: terracotta pot with a fuller, larger spray of leaves.
+- **Font:** Yellowtail (Google Fonts), the nearest free face to the show's slanted 1950s script title; also compared Grand Hotel,
+  Damion and Pacifico. White with a soft shadow and a faint glow, size 1.3, ink 277 px.
+- Checks: logo top 237.4, console clean, 120 fps, `__hexAt` gimmick works, worst cut frame 50 ms, `vite build` passes.
+
+### 28 WandaVision: approved by the owner.
+
+### 29 Loki: font only
+- **Metamorphous** (Google Fonts, added to the `index.html` link): flared, mythic serifs, the nearest free face to the show's
+  title. Also compared Cinzel Decorative, Federo and Marcellus SC.
+- Gold gradient fill inside the letters (`fill`), a thin dark edge and a green glow to match the tree (`filter`, `shadow: 'none'`).
+- Size 0.9, ink 287 px, logo top 237.4, console clean, `vite build` passes.
+
+### 29 Loki: tree revision (owner's note: make the branching timeline more VFX-realistic, like Yggdrasil)
+- Same tree layout (seed 2901, same branching), so the gimmick's branch source and the pulses are unchanged. What changed is how each limb is drawn:
+  - **Limbs:** each one is a tapering ribbon of light, with a green outer layer, a gold-white middle and a white-hot core.
+    - The trunk is much thicker (18 px at its base, was 7), and each limb narrows smoothly into its children.
+    - Limbs have a gnarled wobble.
+  - **Braided strands:** the trunk, the big limbs and the roots carry 3–7 fine gold and green strands that twist round one another
+    along their length, like timelines wound together.
+  - **Tips:** each tip has a bud of light and a dusting of tiny gold and green sparks like leaves.
+  - **Glow:** the glow layer (1/3 resolution, blurred once) gives every limb a wide outer glow and adds a faint gold-green haze
+    over the crown. It is kept low on the twigs so the canopy doesn't blow out to white.
+  - **Roots:** six roots fork out from behind the title along the bottom edge to both sides. They are clamped so they never
+    climb, and they're excluded from the pulses' tip list.
+  - **Mask:** the clear area is now an ellipse round the title, so the roots show either side of it (was a full-width band).
+- Checks: console clean, 120 fps (worst frame 9 ms, during the gimmick), `__branchAt` works, no long frames across the
+  WV→Loki cut, `vite build` passes.
+
+### 29 Loki: approved by the owner.
+
+### 30 Alice in Borderland, draft 2 (owner's notes: make every building more VFX-realistic, the blimp too; add random red beams from the sky; do the font)
+- **City.** Three rows of buildings at three depths, each on its own cached layer:
+  - `city-far` (deepest in the haze), `city-mid`, and `near`. `near` also holds the cylinder tower and our roof's parapet.
+  - The beams are drawn between the middle row and `near`, so they strike the city *behind* the nearest blocks.
+  - Each building (`abBuilding`) has:
+    - a front face lit from the low sun on the left, and a foreshortened side face toward the screen centre (lit if it faces
+      the sun, in lavender shade if not);
+    - glass in one of three styles (pane grid, ribbon windows, or a curtain wall) that mirrors the dawn sky, with sun-glint
+      panes and broken dark ones;
+    - a sun-lit corner edge, a lit parapet line, rooftop plant rooms, water tanks and masts;
+    - curtains of vines from the roof and moss from the street.
+  - Haze is per row, plus ground haze at each row's base.
+  - Rows are capped low in the middle so the hashtag reads on open sky.
+- **Cylinder tower:** glass bands mirroring the sky, with slats foreshortened toward the edges, a concrete crown, a sheen down
+  the lit side, and ivy shaded with the drum.
+- **Parapet:** concrete with grain and rain stains, a lit cap, tufts of grass in the cracks.
+- **Blimp:** a cached sprite (`paintAbBlimp`): an envelope shaded in 3D and lit from the low sun, gore seams, a faded red band,
+  a rim light, tail fins, and a gondola with lit windows. It bobs a little as it drifts.
+- **Red beams:** every 2.5–6.5 s a laser comes down from the top of the sky onto the city at the left or right third, never
+  behind the monogram.
+  - The beam is layered: a white-hot core in a red sheath, flickering, wider for a moment at the start. It lasts 1–1.6 s.
+  - It throws a red and white flare where it strikes, and a puff of smoke rises after.
+  - Dev hook: `__beam()`.
+- **Cut timing:** the city layers are painted one per frame over the first frames after the cut, while the scene is still faded
+  out. The cut has one 66–75 ms frame, but it stays even with all of the scene's painting delayed, so it comes from the cut
+  itself, not this scene. Worth a look across the reel later.
+- **Font:** Archivo Black (Google Fonts), the nearest free face to the show's bold geometric title. Also compared Michroma,
+  Oswald and Bebas Neue. White letters with a card-red outline and a soft dark shadow (`filter`), so it reads on the bright dawn.
+  Size 0.9, ink 277 px.
+- Checks: logo top 237.4, console clean, 114 fps while a beam fires and 120 after, `__kq` gimmick still works,
+  `vite build` passes.
+
+### 30 Alice in Borderland: approved by the owner. Reel 24–30 complete.
