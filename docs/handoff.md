@@ -825,3 +825,10 @@ way back is a round exit button that appears when the pointer moves into the bot
   - Garden-only still has no bars, and its logo top is still 237.4 px.
   - Console clean.
 - The record-mode stash (`stash@{0}`) still uses `cfg.idleDur` and garden alternation. Adjust it when it is popped.
+
+### About Time: the couple is hidden (owner's request)
+- `stormWedding` (heroes.js) draws Tim and Mary, along with their ground shadow, only when the scene passes
+  `couple: true`. About Time doesn't, so the lawn is empty.
+- The cutout art and the umbrella code stay in place; add `{ couple: true }` to its `stormWedding` entry to bring them
+  back.
+- Checked at 1440×810: marquee, lights, lawn, sun and petals are all intact, with no figure. Console clean.

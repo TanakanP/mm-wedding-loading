@@ -1061,10 +1061,11 @@ import motuMemeUrl from '../assets/motu-meme.webp';
         // puddle ripples on the lawn (they shrink back into the ground when time runs backwards)
         c.globalAlpha = f; c.lineWidth = Math.max(1, 1.2 * K);
         if (false) for (const r of ripples) { const k = clamp(r.age / 0.6, 0, 1), y = g.top + r.v * g.ch, rr = (4 + 22 * k) * K * (0.5 + (r.v - 0.7) * 2); c.strokeStyle = `rgba(255,210,170,${0.35 * (1 - k)})`; c.beginPath(); c.ellipse(r.u * g.W, y, rr, rr * 0.22, 0, 0, TAU); c.stroke(); }
-        // the couple, on the lawn just outside the marquee
+        // the couple, on the lawn just outside the marquee: off unless the scene asks for it (`couple: true`) — the owner
+        // wanted the lawn without them (2026-12-04)
         const H = g.ch * 0.56, z = A.logo(), y = g.bot - g.ch * 0.03;
         const x = s > 0 ? Math.max(sideX(g, s, 0.31), z.x + z.rx + H * 0.24) : Math.min(sideX(g, s, 0.31), z.x - z.rx - H * 0.24); // clear of the monogram
-        if (aboutTimeCouple.complete && aboutTimeCouple.naturalWidth) {
+        if (o.couple && aboutTimeCouple.complete && aboutTimeCouple.naturalWidth) {
           const scale = H / aboutTimeCouple.naturalHeight;
           const gripY = ABOUT_COUPLE_GRIP.y * scale - H;
           // Lean into gusts and breathe around the feet, which stay planted at y = 0.
