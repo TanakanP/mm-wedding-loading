@@ -68,6 +68,17 @@ function start(mode, full) {
   stage.startMode(mode);
 }
 for (const b of document.querySelectorAll('.menu-btn')) b.addEventListener('click', () => start(b.dataset.mode, true));
+/* developer mode: the Debug button stays hidden until the top-left corner of the menu is clicked 7 times in a row
+   (each click within 1.5 s of the last). It stays unlocked until the page reloads. */
+const DEV_CORNER = 150, DEV_TAPS = 7, DEV_GAP = 1500;
+let devTaps = 0, devLast = 0;
+document.querySelector('.menu').addEventListener('click', e => {
+  if (body.classList.contains('dev') || e.target.closest('.menu-btn')) return;
+  if (e.clientX > DEV_CORNER || e.clientY > DEV_CORNER) { devTaps = 0; return; }
+  const now = performance.now();
+  devTaps = now - devLast < DEV_GAP ? devTaps + 1 : 1; devLast = now;
+  if (devTaps >= DEV_TAPS) body.classList.add('dev');
+});
 const qs = new URLSearchParams(location.search), qMode = qs.get('mode');
 if (qMode) start(qMode, false); else if (qs.get('movie')) start('settings', false); // (the menu itself only uses transitions, so it needs no .ready)
 
