@@ -7,10 +7,10 @@
           Space  hold current film     C  caption on/off    L  letterbox on/off
    URL:   ?movie=<id or number>  ?dur=25  ?min=20&max=30  ?caption=0
           ?letterbox=1  ?scale=1.35  ?density=1  ?debug
-          ?mode=schedule|idle|settings (skip the menu)  ?idle=45&film=15 (schedule timings, seconds)
+          ?mode=schedule|idle|settings (skip the menu)  ?film=20 (schedule: seconds per film)
    Modes (picked on the landing menu, main.js → startMode):
-     schedule  the home scene for `idle` s, then one film for `film` s, and back; films in a shuffled order with no repeats
-               until every film has played, then purely at random. Nothing on screen but the scene.
+     schedule  films only, `film` s each (20 by default): a shuffled order with no repeats until every film has played,
+               then purely at random. Shows the studio line and "Now Showing" with the film's name, nothing else.
      idle      the home scene only, for as long as it runs. Nothing on screen but the scene.
      settings  the film rotation with the studio line, captions, scene picker and keys (as before the menu existed)
 ------------------------------------------------------------------- */
@@ -25,7 +25,7 @@ import { HEROES } from './heroes.js';
     start: qs.get('movie'), debug: qs.has('debug'),
     scale: +(qs.get('scale') || 1.35), // overall size of the film props
     density: +(qs.get('density') || 1), // overall particle count
-    idleDur: +(qs.get('idle') || 45), filmDur: +(qs.get('film') || 15), // the schedule mode's timings
+    filmDur: +(qs.get('film') || 20), // the schedule mode: seconds per film
   };
   if (qs.get('dur')) cfg.durMin = cfg.durMax = +qs.get('dur');
 
@@ -1001,10 +1001,9 @@ import { HEROES } from './heroes.js';
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function nextIndex() {
     if (mode === 'idle') return HOME;
-    if (mode === 'schedule') { // home, film, home, film…: every film once in a shuffled order, then any film at random
-      const last = history[history.length - 1]; let i;
-      if (last == null || !SCENES[last].idle) i = HOME;
-      else if (allShown) i = FILMS[(Math.random() * FILMS.length) | 0];
+    if (mode === 'schedule') { // films only: every film once in a shuffled order, then any film at random
+      let i;
+      if (allShown) i = FILMS[(Math.random() * FILMS.length) | 0];
       else { if (!filmBag.length) filmBag = shuffle(FILMS.slice()); i = filmBag.pop(); if (!filmBag.length) allShown = true; }
       history.push(i); hpos = history.length - 1; return i;
     }
@@ -1065,7 +1064,7 @@ import { HEROES } from './heroes.js';
 
   function begin(i) {
     const sc = SCENES[i];
-    const dur = mode === 'idle' ? 1e9 : mode === 'schedule' ? (sc.idle ? cfg.idleDur : cfg.filmDur) : R(cfg.durMin, cfg.durMax);
+    const dur = mode === 'idle' ? 1e9 : mode === 'schedule' ? cfg.filmDur : R(cfg.durMin, cfg.durMax);
     cur = { i, sc, t: 0, dur, acc: sc.layers.map(() => 0), tag: {}, capShown: false };
     cur.fx = (sc.fx || []).map(e => makeFx(e, sc));
     picker.mark(i);
@@ -1246,12 +1245,13 @@ import { HEROES } from './heroes.js';
   window.addEventListener('mousemove', showUI);
 
   /* ---------- modes ----------
-     The landing menu (main.js) calls this once: nothing is scheduled before it. The two play modes are clean: no captions,
-     studio line, picker or hint (body.clean, styles.css); settings is the full rotation with all of those. */
+     The landing menu (main.js) calls this once: nothing is scheduled before it. Garden-only is clean: no captions, studio
+     line, picker or hint (body.clean, styles.css). The schedule keeps the studio line and the "Now Showing" caption (its
+     reel/year line, picker and hint are hidden: body.mode-schedule). Settings is the full rotation with all of those. */
   export function startMode(m) {
     if (mode) return; mode = m;
-    if (m !== 'settings') cfg.caption = false;
-    body.classList.add(`mode-${m}`); body.classList.toggle('clean', m !== 'settings');
+    if (m === 'idle') cfg.caption = false;
+    body.classList.add(`mode-${m}`); body.classList.toggle('clean', m === 'idle');
     gap = 2.6; keepAwake();
   }
   /* back to the menu without reloading (a reload re-runs the whole warm-up, ~1.5 s or more of a frozen screen): the scene and

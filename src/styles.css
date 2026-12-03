@@ -288,8 +288,10 @@ body.dev .menu-btn[data-mode="settings"] { display: block; transition: transform
 /* (a transition, not an animation: body:not(.ready) pauses every animation on the menu screen) */
 @starting-style { body.dev .menu-btn[data-mode="settings"] { opacity: 0; transform: scale(0.6); } }
 
-/* the two play modes show nothing but the scene (logo and hashtag are part of it) */
+/* garden-only shows nothing but the scene (logo and hashtag are part of it) */
 body.clean .bar, body.clean .hint, body.clean .picker, body.clean .caption { display: none; }
+/* the schedule (Play reel) shows the studio line and "Now Showing" + the film's name, nothing else */
+body.mode-schedule .caption .meta, body.mode-schedule .hint, body.mode-schedule .picker { display: none; }
 
 /* exit: hidden until the pointer reaches the bottom-right corner (main.js adds .near) */
 .exit-btn { position: fixed; right: 2.4vmin; bottom: 2.4vmin; z-index: 21; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; color: #f1dcaa;

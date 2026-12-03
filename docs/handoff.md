@@ -809,3 +809,19 @@ way back is a round exit button that appears when the pointer moves into the bot
   - Console clean, `vite build` passes.
 
 ### Schedule: films now play 15 s (was 20); the garden stays 45 s. `cfg.filmDur` default in `engine2d.js`.
+
+### Play reel (case 1) is now films only, 20 s each, with the studio line and "Now Showing"
+- Owner's request: drop the garden from case 1, give every film 20 s, and bring back two overlays only: the top line
+  ("Mimeen Pictures · Presents") and the bottom caption ("Now Showing" plus the film's name).
+- `engine2d.js`:
+  - `nextIndex` for the schedule no longer alternates with the garden. Order: shuffled with no repeats until every film
+    has played, then random.
+  - `cfg.filmDur` defaults to 20; `?film=` still overrides it. `cfg.idleDur` is gone.
+  - `startMode`: only garden-only gets `clean` and loses its caption.
+- `styles.css`: `body.mode-schedule` hides the caption's reel/year line, the key hint and the picker.
+- **Checks** (at 1440×810):
+  - The films ran back to back with no garden (Stranger Things → Avengers: Endgame → The Odyssey).
+  - The studio line and "Now Showing · <title>" both show, and the reel/year line, hint and picker stay hidden.
+  - Garden-only still has no bars, and its logo top is still 237.4 px.
+  - Console clean.
+- The record-mode stash (`stash@{0}`) still uses `cfg.idleDur` and garden alternation. Adjust it when it is popped.
