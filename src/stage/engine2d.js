@@ -997,7 +997,7 @@ import { HEROES } from './heroes.js';
   }
 
   /* ---------- the hashtag ----------
-     It takes on each film's poster lettering: font = { family, style, weight, size, spacing, case }.
+     It takes on each film's poster lettering: font = { family, style, weight, size, spacing, case, text?, hash? }.
      Between films it changes like a projector changing reels: a few frames of jitter, slip and colour
      fringing (styles.css .reel), with the new lettering cut in mid-glitch. */
   const tagEl = $('.hashtag'), tagText = $('.tag-text');
@@ -1005,10 +1005,20 @@ import { HEROES } from './heroes.js';
   const REEL_SWAP = 0.1, REEL_DUR = 0.36; // seconds: when the font is cut in, and the whole glitch (match .reel in styles.css)
   let reel = null, tagShown = false;
   // every film's lettering is fetched up front, so a reel change never cuts to a font that is still downloading
-  if (document.fonts) for (const sc of SCENES) if (sc.font?.family) document.fonts.load(`${sc.font.style || 'normal'} ${sc.font.weight || 400} 40px ${sc.font.family}`, '#MeenToBeWithMi').catch(() => {});
+  if (document.fonts) for (const sc of SCENES) if (sc.font?.family) for (const w of [sc.font.weight || 400, sc.font.mix?.weight].filter(Boolean)) document.fonts.load(`${sc.font.style || 'normal'} ${w} 40px ${sc.font.family}`, sc.font.text || '#MeenToBeWithMi').catch(() => {});
+  const TAG = tagText.textContent;
   function applyFont(f = {}) {
-    const vars = { family: f.family, style: f.style, weight: f.weight, size: f.size, spacing: f.spacing, case: f.case };
+    const vars = { family: f.family, style: f.style, weight: f.weight, size: f.size, spacing: f.spacing, case: f.case, 'mix-weight': f.mix?.weight, 'hash-family': f.hash?.family, 'hash-weight': f.hash?.weight };
     for (const [k, v] of Object.entries(vars)) v == null ? tagText.style.removeProperty(`--tag-${k}`) : tagText.style.setProperty(`--tag-${k}`, String(v));
+    // a film on a bright set can colour its hashtag (Barbie's hot pink): `color`, and `shadow` for the glow round it
+    tagText.style.color = f.color || ''; tagText.style.textShadow = f.shadow || '';
+    // a title set in two weights (About Time's "aboutTime"): the words in `mix.words` take `mix.weight`
+    if (f.mix) tagText.innerHTML = TAG.replace(new RegExp(`(${f.mix.words.join('|')})`, 'g'), '<b class="tag-mix">$1</b>');
+    // a film whose lettering spells it its own way (Back to the Future's "<" is the font's arrow)
+    else if (f.text) { if (f.hash && f.text[0] === '#') { tagText.textContent = f.text.slice(1); const h = document.createElement('span'); h.className = 'tag-hash'; h.textContent = '#'; tagText.prepend(h); } else tagText.textContent = f.text; }
+    // a font whose own "#" is a pictogram (Avengeance draws a roundel): set the "#" alone in `hash.family`
+    else if (f.hash) tagText.innerHTML = TAG.replace('#', '<span class="tag-hash">#</span>');
+    else if (tagText.childElementCount || tagText.textContent !== TAG) tagText.textContent = TAG;
   }
   const REEL_FIRST = 1.6; // the first film starts 2.6 s after load; its lettering cuts in once the hashtag has risen in (styles.css .hashtag `rise`, done at 3.9 s)
   function startReel() { tagEl.classList.remove('reel'); void tagText.offsetWidth; tagEl.classList.add('reel'); } // (re)start the CSS animation
@@ -1049,6 +1059,7 @@ import { HEROES } from './heroes.js';
     hooks.onCut(dir);           // the light leak sweeps across…
     tagTransition(sc.font);      // …and the hashtag jumps to this film's lettering like a reel change
     setProps(sc.id);
+    body.classList.toggle('bright', !!sc.bright); // bright scenes drop the dark halo behind the logo
   }
   function end(nextGap = 1.4) {
     if (!cur) return;

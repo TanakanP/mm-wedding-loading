@@ -1,3 +1,33 @@
+/* Toy Story's "STORY" lettering (Gill Sans Ultra Bold, Monotype, commercial): used from the machine's own install, never hosted:
+   macOS ships it (GillSans-UltraBold), as does Microsoft Office; elsewhere the hashtag falls back to Titan One (Google Fonts, OFL) */
+@font-face { font-family: 'TS Gill Ultra'; src: local('GillSans-UltraBold'), local('Gill Sans UltraBold'), local('Gill Sans Ultra Bold'), local('GillSansUltraBold'); font-weight: 400; font-style: normal; font-display: swap; }
+/* the Back to the Future title lettering ("Back to the Future 2002" fan font by Cyril Bourreau, free for personal use) */
+@font-face { font-family: 'BTTF 2002'; src: url('/fonts/back-to-the-future-2002.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* the Spider-Man movie-logo lettering ("mightyspidey" fan font, FontSpace) */
+@font-face { font-family: 'Mightyspidey'; src: url('/fonts/mightyspidey.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Spider-Man: Brand New Day's comic-style title lettering ("Speedy" by Impro Studio, FontSpace, freeware non-commercial) */
+@font-face { font-family: 'Speedy'; src: url('/fonts/speedy.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* the Avengers title lettering ("Avengeance Heroic Avenger" by the Fontry, personal-use licence) for Endgame's hashtag */
+@font-face { font-family: 'Avengeance'; src: url('/fonts/avengeance.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Everything Everywhere All at Once's title lettering ("The Slug and Lion", supplied by the owner) */
+@font-face { font-family: 'Slug and Lion'; src: url('/fonts/slug-and-lion.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Coco Pixar'; src: url('/fonts/coco.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Buka Bird'; src: url('/fonts/buka-bird.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Zootopia JPosters'; src: url('/fonts/zootopia.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Puss in Boots: The Last Wish's swash-serif title lettering ("Berkshire Swash" by Astigmatic, Google Fonts, SIL OFL 1.1; licence beside it) */
+@font-face { font-family: 'Berkshire Swash'; src: url('/fonts/berkshire-swash.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Masters of the Universe's heavy-metal hashtag lettering ("Metal Lord" by Typodermic, DaFont: public domain) */
+@font-face { font-family: 'Metal Lord'; src: url('/fonts/metal-lord.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Dungeons & Dragons: Honor Among Thieves' fantasy title lettering ("Dragon Hunter" by Maknastudio, FontSpace, freeware non-commercial) */
+@font-face { font-family: 'Dragon Hunter'; src: url('/fonts/dragon-hunter.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Edge of Tomorrow's stencilled military lettering ("Saira Stencil One" by Omnibus-Type, SIL Open Font License 1.1) */
+@font-face { font-family: 'Saira Stencil One'; src: url('/fonts/saira-stencil-one.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Project Hail Mary's monospaced title lettering ("Space Mono" by Colophon Foundry, SIL Open Font License 1.1) */
+@font-face { font-family: 'Space Mono'; src: url('/fonts/space-mono.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Barbie's title lettering ("Barbie Font", FontSpace, freeware non-commercial) */
+@font-face { font-family: 'Barbie'; src: url('/fonts/barbie.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* the Super Mario Bros. Movie title lettering ("Gamtex" by FG Studios, supplied by the owner; free for personal use) */
+@font-face { font-family: 'Gamtex'; src: url('/fonts/gamtex.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 /* the Harry Potter title lettering ("Harry P" by AndrewDJ, free for personal use) for Goblet of Fire's hashtag */
 @font-face { font-family: 'Harry P'; src: url('/fonts/harry-p.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 /* Palette borrowed from the invitation: plum #51313a / #68414b, cream #fffaf3,
@@ -36,7 +66,9 @@ body.nobars .center { top: 0; bottom: 0; }
 .halo {
   position: absolute; left: 50%; top: 50%; width: 92vmin; height: 80vmin; transform: translate(-50%, -50%);
   background: radial-gradient(closest-side, rgba(10, 5, 8, 0.55), rgba(10, 5, 8, 0.25) 55%, rgba(10, 5, 8, 0) 100%);
+  transition: opacity 1.2s ease;
 }
+body.bright .halo { opacity: 0; } /* daylit films (scenes.js `bright: true`) light the logo themselves: no dark pool behind it */
 .flare {
   position: absolute; left: 50%; top: calc(50% - 3vmin); width: 120vw; height: 2px; transform: translate(-50%, -50%);
   background: linear-gradient(90deg, transparent 0%, rgba(255, 214, 160, 0) 15%, rgba(255, 226, 185, 0.45) 50%, rgba(255, 214, 160, 0) 85%, transparent 100%);
@@ -103,6 +135,8 @@ body.nobars .center { top: 0; bottom: 0; }
 /* layer above the monogram in its own coordinates (index.html .props): the heartbeat spark, and any per-film prop */
 .props { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .fx-priori { mix-blend-mode: screen; } /* Goblet of Fire beams, bead and souls: light added over the letters */
+.fx-rewind { mix-blend-mode: normal; } /* About Time clock, trails and afterimages: dark bronze ink, so normal blending (screen would hide it on the bright evening sky) */
+.fx-rose-enchantment { mix-blend-mode: screen; filter: drop-shadow(0 0 5px #ffc078); }
 
 .hashtag {
   --tag-base: clamp(18px, 3.7vmin, 54px);
@@ -123,12 +157,16 @@ body.nobars .center { top: 0; bottom: 0; }
   display: inline-block; white-space: nowrap;
   /* a fixed line height (the default Playfair line), so a film's font or size never moves the logo above it */
   line-height: calc(var(--tag-base) * 1.32);
+  /* …and a fixed height too: a glyph in another font (Endgame's plain "#") can still stretch the line box */
+  height: calc(var(--tag-base) * 1.32);
   /* a film's --tag-* (set by engine2d.js); unset ones fall back to the defaults on .hashtag */
   font-family: var(--tag-family); font-style: var(--tag-style); font-weight: var(--tag-weight);
   font-size: calc(var(--tag-base) * var(--tag-size)); letter-spacing: var(--tag-spacing); text-transform: var(--tag-case);
 }
 /* reel change between films (engine2d.js cuts the new font in at 0.1 s): the lettering jumps, slips a frame,
    fringes red/cyan and flickers, in hard steps like a projector — 0.36 s, matching REEL_DUR */
+.tag-mix { font-weight: var(--tag-mix-weight, inherit); }
+.tag-hash { font-family: var(--tag-hash-family, inherit); font-weight: var(--tag-hash-weight, inherit); }
 .hashtag.reel .tag-text { animation: reel 0.36s steps(1, end) both; }
 @keyframes reel {
   0%   { transform: translate(-0.07em, 0.04em); opacity: 0.85; text-shadow: 0.07em 0 rgba(255, 40, 90, 0.8), -0.07em 0 rgba(40, 210, 255, 0.8), 0 0 18px rgba(240, 200, 130, 0.35); }

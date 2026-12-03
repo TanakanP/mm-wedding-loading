@@ -14,7 +14,7 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 const FRAG = /* glsl */ `
-uniform float uTime, uSeed, uIntensity, uAlpha, uTurb, uSpeed, uShape;
+uniform float uTime, uSeed, uIntensity, uAlpha, uTurb, uSpeed, uShape, uFoot;
 uniform vec3 uC0, uC1, uC2, uC3;
 varying vec2 vUv;
 ${NOISE}
@@ -32,7 +32,7 @@ void main() {
   float heat = shape * (1.0 - y * 0.85);
   heat *= smoothstep(0.25, 0.75, n + 0.45 - y * 0.55);                             // tongues break up toward the top
   heat += (n2 - 0.5) * 0.25 * shape;
-  heat *= smoothstep(-0.02, 0.08, y);
+  heat *= smoothstep(-0.02, uFoot, y + (n - 0.5) * (uFoot - 0.08) * 1.2); // the foot: hard by default, a ragged fade when uFoot is raised
   heat = clamp(heat * 1.3, 0.0, 1.0);
   vec3 col = ramp4(heat, uC0, uC1, uC2, uC3);
   float a = smoothstep(0.1, 0.45, heat);
@@ -53,7 +53,7 @@ export class Flame {
       vertexShader: VERT, fragmentShader: FRAG,
       uniforms: {
         uTime: { value: 0 }, uSeed: { value: o.seed ?? Math.random() * 50 }, uIntensity: { value: o.intensity ?? 1.6 },
-        uAlpha: { value: 0 }, uTurb: { value: o.turbulence ?? 1 }, uSpeed: { value: o.speed ?? 1 }, uShape: { value: o.shape ?? 0.8 },
+        uAlpha: { value: 0 }, uTurb: { value: o.turbulence ?? 1 }, uSpeed: { value: o.speed ?? 1 }, uShape: { value: o.shape ?? 0.8 }, uFoot: { value: o.foot ?? 0.08 },
         uC0: { value: new THREE.Color(pal[0]) }, uC1: { value: new THREE.Color(pal[1]) }, uC2: { value: new THREE.Color(pal[2]) }, uC3: { value: new THREE.Color(pal[3]) },
       },
       transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
