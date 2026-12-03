@@ -1225,7 +1225,9 @@ import { HEROES } from './heroes.js';
     return { mark(i) { for (const li of list.children) li.classList.toggle('on', +li.dataset.i === i); refresh(); }, refresh };
   })();
   window.addEventListener('keydown', e => {
-    const k = e.key.toLowerCase();
+    // letter keys go by their position, not the character typed, so they work on any layout and with Caps Lock or Shift
+    // (on a Thai keyboard the F key types ด, or โ with Shift)
+    const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
     if (!mode) return; // the menu takes no keys
     if (k === 'f') { toggleFull(); return; } // full screen in every mode (e.g. back in after Esc)
     if (mode !== 'settings') return; // the two play modes take no other keys
