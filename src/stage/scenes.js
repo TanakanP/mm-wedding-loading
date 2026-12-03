@@ -127,6 +127,11 @@
       font: { family: "'Archivo Black', 'Arial Black', sans-serif", style: 'normal', weight: 400, size: 0.9, spacing: '0.01em', color: '#fffaf6', shadow: 'none',
         filter: 'drop-shadow(1.5px 0 0 #b8121f) drop-shadow(-1.5px 0 0 #b8121f) drop-shadow(0 1.5px 0 #b8121f) drop-shadow(0 -1.5px 0 #b8121f) drop-shadow(0 3px 6px rgba(60,10,24,0.55))' },
       mood: { exposure: 1.05, sat: 1.1, contrast: 1.05, lift: 0.02, split: 0.25, shadow: '#3a3060', high: '#ffe8d0', bloom: 1.1, threshold: 0.6, grain: 0.08, vignette: 0.4 }, layers: [] },
+    // the home scene: golden-hour light through a garden in soft focus, bokeh and rose petals drifting. Not a film: it opens the
+    // evening and the reel keeps coming back to it (idle: kept out of the film shuffle, no caption)
+    { id: 'idle', idle: true, bright: true, title: 'Golden Garden', year: 2026, tint: '#e8a868', fx: [['goldenGarden'], ['brightLogo', { glow: '#fff2d8', ink: '90,50,30' }]],
+      font: { color: '#8a5434', shadow: '0 1px 0 rgba(255,248,232,0.8), 0 0 14px rgba(255,240,210,0.9)' },
+      mood: { exposure: 1.02, sat: 1.05, contrast: 1.02, lift: 0.03, split: 0.2, shadow: '#6a4a3a', high: '#fff0d8', bloom: 0.7, threshold: 0.78, grain: 0.05, vignette: 0.28 }, layers: [] },
   ];
 
   export { SCENES };

@@ -715,3 +715,97 @@ Dev server for this checkout: `.claude/launch.json` → `screensaver-threejs` (p
   `vite build` passes.
 
 ### 30 Alice in Borderland: approved by the owner. Reel 24–30 complete.
+
+## Idle home scene: Golden Garden, draft 1
+The owner wants a simple, happy, joyful home scene. It opens the wedding, the reel cuts to a film for a short spell, then returns
+to it. They chose "Golden garden" from four options (golden garden, balloons & confetti, fairy-light canopy, petal sky).
+- **Scene:** `scenes.js` id `idle`, appended last so every film keeps its reel number. Flags: `idle: true` and `bright: true`.
+  - Mood: low bloom (0.7 at threshold 0.78).
+  - Hashtag: the default Playfair italic in warm brown `#8a5434`, with a cream glow so it reads on the cream light. Ink 263 px.
+- **Hero `goldenGarden`:**
+  - Cached layers:
+    - the garden (`paintIdleGarden`): golden-hour gradient; foliage and roses melted by one 34 px blur round the edges,
+      leaving the middle open; baked lens bokeh; the sun's haze from the upper left;
+    - the sun's rays (`paintIdleRays`, half resolution);
+    - sprites: 4 bokeh discs and 4 petal tones, each petal also in an out-of-focus version.
+  - Per frame: the rays breathe; 26 bokeh discs drift up; 22 rose petals tumble on a breeze (the nearest big and blurred); a few
+    sparkles twinkle. Bokeh and petals thin out where they cross the monogram.
+  - Gimmick (first at 4.5 s, then every 8–13 s): petals and gold motes gather and circle the monogram, the letters glow deep
+    gold, then everything bursts up and away as golden confetti (GPU sparks).
+    - The glow is deep gold (`#f2a83a` / `#ffd98a`) and gentle: a white glow washed the gold monogram out on cream.
+  - Dev hooks: `__joy()`, `__joyAt(a)`, `__joyS()`.
+- **Engine:**
+  - `idle` scenes are kept out of the shuffle bag (only reachable by `?movie=idle` or the picker for now).
+  - They get no "Now Showing" caption.
+  - The reel count in captions ignores them.
+  - `body.idle` is toggled per scene; in CSS it drops the dark top and bottom scrims, which showed as a grey veil on the cream,
+    and turns the studio line warm brown.
+- **Not done yet:** the idle ↔ film scheduling (open on idle, cut to a film for a short spell, come back).
+- Checks: logo top 237.4, console clean, 120 fps steady and during the gimmick (worst frame 9 ms), `vite build` passes.
+  Keep the Browser pane visible when measuring: hidden, it reads ~33 fps.
+
+### Idle draft 2 (owner's notes: drop the petal swirl, just the glow; smooth the N/T overlaps in the logo)
+- **Gimmick:** glow only. The letters rise to a warm deep gold over 1.2 s, hold, and settle by 4.2 s. The petal swirl and the
+  confetti burst are gone.
+- **Logo crossings (`index.html`, every film):** the hard 10 px dark strokes at the N/T crossings, which read as black bars,
+  are replaced with a soft cast shadow.
+  - It's a 16 px warm-brown stroke at 55%, blurred (`#weave-soft`: 6 px Gaussian, 2 px down), then clipped to the strand beneath.
+  - The strand on top now shades the one under it with a gradient instead of a slit.
+- Checks: logo top 237.4, console clean, 120 fps during the glow, `vite build` passes.
+
+### Idle draft 2: approved by the owner.
+
+## Landing menu and play modes
+The owner asked for a landing screen that is just a menu panel of three round buttons. Each mode goes full screen; the only
+way back is a round exit button that appears when the pointer moves into the bottom-right corner.
+- **Menu** (`index.html` `.menu`, styles at the end of `styles.css`): three glass circles with gold rings on the dark stage, with
+  its dust drifting behind. A label appears under a button on hover.
+  1. **Play reel** (`schedule`): a play triangle inside a loop arrow.
+  2. **Garden only** (`idle`): the same icon with a "1" in the loop's gap.
+  3. **Settings** (`settings`): a clock.
+- **Modes** (`engine2d.js` `startMode`; `main.js` asks for full screen inside the click, then starts it):
+  - `schedule`:
+    - The home scene for 45 s, then one film for 20 s, then back, and so on.
+    - Films come from a shuffled bag with no repeats until all 30 have played; after that, any film purely at random.
+    - Nothing on screen but the scene (`body.clean` hides the studio line, captions, picker and hint).
+    - Keys are off.
+    - Test timings: `?idle=` and `?film=` (seconds).
+  - `idle`: the home scene only (duration 1e9). Clean, keys off.
+  - `settings`: the old behaviour: film rotation (the home scene isn't in it), studio line, captions, the scene picker, and
+    keys (F full screen, ← →, Space, C, L).
+  - Before a mode is picked nothing is scheduled, and the logo, hashtag, bars and helpers are hidden.
+  - `body.ready`, which un-pauses the CSS intro animations, is only added on start, so the logo's intro plays when the show
+    begins.
+  - Click-anywhere-for-full-screen is gone.
+- **Exit:** `main.js` toggles `body.near` within 170 px of the bottom-right corner, showing `.exit-btn` (the cursor shows there
+  even if it had idled out). Clicking it leaves full screen and reloads to the menu, which resets the schedule cleanly; any test
+  params except `mode` and `movie` are kept.
+- **Testing:** `?mode=schedule|idle|settings` or `?movie=…` skip the menu (no full screen).
+- **Fixed on the way:** the home scene's body class was `idle`, which already meant "mouse idle, hide the UI", so the dark scrims
+  were dropping on every film whenever the mouse rested. It's now `home`.
+- **Checks:**
+  - Schedule ran garden → film → garden with no repeats (stranger-things, edge-of-tomorrow, project-hail-mary, sinners).
+  - A 200-step simulation of the order: starts on the garden, alternates, the first 30 films are all different, random after.
+  - Garden-only stays on the garden.
+  - Exit returns to the menu; Settings from the menu shows its controls.
+  - Console clean, `vite build` passes.
+  - Full screen can't be confirmed in the preview pane (it doesn't enter there).
+
+### Exit is now instant (owner: "after click back, it takes very long to render the menu")
+- **Cause:** exit reloaded the page, and every load re-runs the full warm-up (all 31 scenes' art painted, shaders compiled):
+  ~1.6 s of frozen screen in dev, more on a slower machine and while leaving full screen.
+- **Fix:** exit returns to the menu in place, with no reload.
+  - `engine2d.js` `stopMode()`:
+    - ends the scene and disposes its effects;
+    - drops its particles but keeps the stage dust;
+    - resets the schedule (history, film bag, allShown), captions and props;
+    - resets the hashtag to its default lettering, the body classes and the tint.
+  - `main.js` also eases the GPU grade back to default, removes `playing`/`ready`, and rewinds the logo and hashtag intro
+    animations (`animation: none` → reflow → `''`), so they replay on the next start.
+- **Checks:**
+  - The menu is back on the next frame (worst frame 9 ms; the rest is its 0.6 s fade-in).
+  - Garden-only after an exit replays the intro (`markIn` and `rise` from 0).
+  - Settings after a second exit plays films with captions.
+  - Console clean, `vite build` passes.
+
+### Schedule: films now play 15 s (was 20); the garden stays 45 s. `cfg.filmDur` default in `engine2d.js`.

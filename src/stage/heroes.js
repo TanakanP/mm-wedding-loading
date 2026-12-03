@@ -10045,4 +10045,99 @@ import motuMemeUrl from '../assets/motu-meme.webp';
     };
   });
 
+  /* =================================================================
+     Idle — the home scene: a golden garden
+     ================================================================= */
+  /* The scene the evening opens on and keeps coming back to. Golden-hour light pouring from the upper left through a garden
+     seen with a very shallow depth of field: hedges, roses and leaves melted into soft colour and bokeh round the edges, the
+     middle left open and warm for the monogram. Painted once: the garden, the sun and its rays.
+     Per frame: the rays breathing, bokeh drifting up through the light, rose petals tumbling down on a breeze (the nearest
+     ones out of focus), a twinkle of sparkles.
+     The logo gimmick: the letters glow up a warm, deep gold, hold for a moment, and settle. */
+  function paintIdleGarden(c, g) {
+    const { W, H } = g, Y = v => g.top + v * g.ch, K = g.K, rnd = rng(3101), sx = W * 0.16, sy = Y(0.02);
+    // the light itself: cream where the sun is, honey and peach across, a soft garden green low down
+    c.fillStyle = lin(c, 0, 0, 0, H, ['#fff1d2', '#fde0b0', '#f6c99a', '#e8b98e', '#b7b07a']); c.fillRect(0, 0, W, H);
+    c.fillStyle = lin(c, 0, 0, W, 0, ['rgba(255,236,190,0.5)', 'rgba(255,236,190,0)', [0.75, 'rgba(240,170,150,0)'], 'rgba(240,170,150,0.25)']); c.fillRect(0, 0, W, H);
+    // the garden, far out of focus: foliage masses and roses round the edges, the middle left open
+    blurred(c, 34 * K, cc => {
+      const edge = () => { const s = rnd(); return s < 0.35 ? [rnd() * W * 0.28, Y(rnd())] : s < 0.7 ? [W - rnd() * W * 0.28, Y(rnd())] : [rnd() * W, Y(0.78 + rnd() * 0.3)]; };
+      for (let i = 0; i < 70; i++) { const [x, y] = edge(), r = g.ch * (0.08 + rnd() * 0.16), lit = clamp(1 - Math.hypot(x - sx, y - sy) / (W * 0.9), 0, 1);
+        cc.fillStyle = rgbS(mixV(mixV([60, 92, 52], [116, 140, 70], rnd()), [236, 214, 130], lit * 0.6), 0.75); cc.beginPath(); cc.arc(x, y, r, 0, TAU); cc.fill(); }
+      for (let i = 0; i < 46; i++) { const [x, y] = edge(), r = g.ch * (0.02 + rnd() * 0.05); // roses: blush, white, peach
+        cc.fillStyle = rgbS(pick3(rnd, [[244, 170, 178], [255, 238, 230], [250, 196, 160], [232, 140, 156]]), 0.85); cc.beginPath(); cc.arc(x, y, r, 0, TAU); cc.fill(); } });
+    // baked bokeh in the foliage: discs of sun caught between leaves, each with the faint bright rim of a real lens
+    for (let i = 0; i < 60; i++) { const s = rnd(), x = s < 0.4 ? rnd() * W * 0.3 : s < 0.8 ? W - rnd() * W * 0.3 : rnd() * W, y = s < 0.8 ? Y(rnd()) : Y(0.75 + rnd() * 0.3), r = g.ch * (0.012 + rnd() * 0.035), a = 0.15 + rnd() * 0.3;
+      c.fillStyle = rad(c, x, y, 0, r, [`rgba(255,246,214,${a * 0.6})`, [0.82, `rgba(255,240,200,${a * 0.75})`], [0.92, `rgba(255,250,230,${a})`], 'rgba(255,240,200,0)']); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+    // the sun, just out of frame at the upper left, and the warm haze it pours across the garden
+    c.save(); c.globalCompositeOperation = 'screen';
+    c.fillStyle = rad(c, sx, sy, 0, g.ch * 1.3, ['rgba(255,252,236,0.95)', [0.12, 'rgba(255,236,190,0.7)'], [0.45, 'rgba(255,210,150,0.2)'], 'rgba(255,200,140,0)']); c.fillRect(0, 0, W, H);
+    c.restore();
+    c.fillStyle = lin(c, 0, H * 0.82, 0, H, ['rgba(120,90,50,0)', 'rgba(120,90,50,0.14)']); c.fillRect(0, H * 0.82, W, H * 0.18); // a warm ground under the title card
+  }
+  function paintIdleRays(c, g) { // soft shafts of sun fanning from the upper left (screened on, breathing)
+    const { W, H } = g, K = g.K, rnd = rng(3102), sx = W * 0.16, sy = g.top + g.ch * 0.02;
+    blurred(c, 18 * K, cc => { for (let i = 0; i < 9; i++) { const a = 0.15 + i * 0.13 + (rnd() - 0.5) * 0.06, w = 0.025 + rnd() * 0.04, L = Math.hypot(W, H) * 1.1;
+      cc.fillStyle = rad(cc, sx, sy, 0, L, [`rgba(255,240,200,${0.16 + rnd() * 0.12})`, 'rgba(255,230,180,0)']); cc.beginPath(); cc.moveTo(sx, sy); cc.lineTo(sx + Math.cos(a - w) * L, sy + Math.sin(a - w) * L); cc.lineTo(sx + Math.cos(a + w) * L, sy + Math.sin(a + w) * L); cc.closePath(); cc.fill(); } });
+  }
+  function paintIdleBokeh(c, s, col) { // one floating bokeh disc: soft fill, slightly brighter rim
+    const r = s / 2; c.fillStyle = rad(c, r, r, 0, r, [rgba(col, 0.45), [0.78, rgba(col, 0.55)], [0.9, rgba(col, 0.8)], [0.97, rgba(col, 0.25)], rgba(col, 0)]); c.fillRect(0, 0, s, s);
+  }
+  function paintIdlePetal(c, s, tone, soft) { // a rose petal, base to the bottom; soft: the out-of-focus foreground version
+    const draw = cc => { const w = s * 0.62, h = s * 0.8, cx = s / 2, cy = s / 2; cc.translate(cx, cy);
+      const P = q => { q.moveTo(0, h * 0.5); q.bezierCurveTo(w * 0.62, h * 0.3, w * 0.58, -h * 0.45, w * 0.12, -h * 0.47); q.quadraticCurveTo(0, -h * 0.36, -w * 0.12, -h * 0.47); q.bezierCurveTo(-w * 0.58, -h * 0.45, -w * 0.62, h * 0.3, 0, h * 0.5); };
+      cc.beginPath(); P(cc); cc.fillStyle = lin(cc, 0, h * 0.5, 0, -h * 0.5, [rgbS(mixV(tone, [150, 40, 70], 0.35)), rgbS(tone), rgbS(mixV(tone, [255, 255, 250], 0.45))]); cc.fill();
+      cc.save(); cc.clip(); cc.fillStyle = rad(cc, -w * 0.18, -h * 0.12, 0, w * 0.5, ['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)']); cc.fillRect(-w, -h, w * 2, h * 2); // the sheen of the curl
+      cc.strokeStyle = rgbS(mixV(tone, [120, 30, 60], 0.3), 0.35); cc.lineWidth = s * 0.012; cc.beginPath(); cc.moveTo(0, h * 0.45); cc.quadraticCurveTo(w * 0.05, 0, 0, -h * 0.3); cc.stroke(); cc.restore(); };
+    if (soft) blurred(c, s * 0.06, draw); else { c.save(); draw(c); c.restore(); }
+  }
+  def('goldenGarden', (A, o) => {
+    const art = Art(A); let t = 0, next = o.first ?? 4.5, joy = null, warm = 0;
+    const glowL = letterGlow('fx-joy', { halo: '#f2a83a', fill: '#ffd98a', blur: 14, width: 40 }); // deep gold, not white: it sits on cream
+    const BOK = ['255,236,190', '255,214,170', '255,200,206', '255,250,236'], TONES = [[246, 170, 182], [255, 228, 226], [250, 196, 166], [236, 140, 160]];
+    const bokeh = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), z: R(0.2, 1), c: (Math.random() * 4) | 0, ph: R(0, TAU), sp: R(0.6, 1.4) }));
+    const newPetal = top => ({ x: R(-0.1, 1), y: top ? R(-0.25, -0.05) : R(-0.1, 1), z: R(0.25, 1), tone: (Math.random() * 4) | 0, rot: R(0, TAU), vr: R(-1.2, 1.2), flip: R(0, TAU), vf: R(1.2, 3), ph: R(0, TAU), sway: R(0.4, 1) });
+    const petals = Array.from({ length: 22 }, () => newPetal(false));
+    const sparks = [];
+    if (import.meta.env?.DEV) { window.__joy = () => { next = 0; joy = null; }; window.__joyAt = a => { joy = { age: a, frozen: true }; }; window.__joyS = () => joy; }
+    return {
+      update(dt) {
+        t += dt; warm = Math.max(0, warm - dt * 0.4);
+        glowL?.set(warm * this.fa * 0.6, Math.max(0, warm * 1.2 - 0.4) * this.fa * 0.35);
+        for (const b of bokeh) { b.y -= dt * 0.012 * b.sp * (0.4 + b.z); b.x += dt * 0.004 * Math.sin(t * 0.2 + b.ph); if (b.y < -0.15) { b.y = 1.15; b.x = Math.random(); } }
+        for (const p of petals) { const s = 0.5 + p.z; p.y += dt * 0.028 * s; p.x += dt * (0.012 + 0.01 * Math.sin(t * 0.5 + p.ph)) * s; p.rot += p.vr * dt; p.flip += p.vf * dt;
+          if (p.y > 1.15 || p.x > 1.15) Object.assign(p, newPetal(true)); }
+        if (Math.random() < dt * 2.5 && sparks.length < 10) sparks.push({ x: R(0.3, 0.7), y: R(0.15, 0.75), age: 0, life: R(0.8, 1.6), s: R(0.6, 1.2) });
+        for (let i = sparks.length - 1; i >= 0; i--) if ((sparks[i].age += dt) > sparks[i].life) sparks.splice(i, 1);
+        if (!joy && !this.ending && (next = Math.max(0, next - dt)) <= 0 && this.fa > 0.95) { next = R(8, 13); joy = { age: 0 }; }
+        if (joy) { if (!joy.frozen) joy.age += dt; const a = joy.age; warm = Math.max(warm, sm(0, 1.2, a) * (1 - sm(2.6, 4.2, a))); // the letters glow up warm gold, hold, and settle
+          if (a > 4.3 && !joy.frozen) joy = null; }
+      },
+      draw() {
+        const g = G(A), c = pen(A), f = this.fa, K = g.K, tag = `${g.top | 0}x${g.W | 0}`, m = logoMap();
+        c.globalAlpha = f;
+        c.drawImage(art('garden', g.W, g.H, cc => paintIdleGarden(cc, g), tag), 0, 0, g.W, g.H);
+        // the sun's rays, breathing
+        c.globalCompositeOperation = 'screen'; c.globalAlpha = f * (0.75 + 0.25 * Math.sin(t * 0.45));
+        c.drawImage(art('rays', g.W / 2, g.H / 2, cc => { cc.scale(0.5, 0.5); paintIdleRays(cc, g); }, tag), 0, 0, g.W, g.H);
+        // bokeh drifting up through the light (thinned where it would cross the monogram)
+        const fade = (x, y) => { if (!m) return 1; const dx = (x - m.cx) / (m.w * 0.62), dy = (y - m.cy) / (m.h * 0.62); return clamp(dx * dx + dy * dy - 0.4, 0.15, 1); };
+        for (const b of bokeh) { const s = g.ch * (0.03 + b.z * 0.07), x = b.x * g.W, y = g.top + b.y * g.ch, a = (0.35 + 0.25 * Math.sin(t * 0.7 * b.sp + b.ph)) * (0.5 + 0.5 * b.z) * fade(x, y);
+          c.globalAlpha = f * a; c.drawImage(art(`bokeh${b.c}`, 128, 128, cc => paintIdleBokeh(cc, 128, BOK[b.c])), x - s / 2, y - s / 2, s, s); }
+        c.globalCompositeOperation = 'source-over';
+        // rose petals tumbling on the breeze; far ones small and pale, the nearest big and out of focus
+        for (const p of [...petals].sort((a, b) => a.z - b.z)) { const soft = p.z > 0.86, s = g.ch * (0.018 + p.z * 0.035) * (soft ? 1.5 : 1), x = p.x * g.W + Math.sin(t * p.sway + p.ph) * 14 * K, y = g.top + p.y * g.ch;
+          const img = art(`petal${p.tone}${soft ? 's' : ''}`, 96, 96, cc => paintIdlePetal(cc, 96, TONES[p.tone], soft));
+          c.save(); c.translate(x, y); c.rotate(p.rot); c.scale(Math.max(0.15, Math.abs(Math.cos(p.flip))), 1); c.globalAlpha = f * (0.55 + 0.45 * p.z) * (soft ? 0.8 : 1) * fade(x, y);
+          c.drawImage(img, -s / 2, -s / 2, s, s); c.restore(); }
+        // sparkles twinkling in the warm air
+        c.globalCompositeOperation = 'lighter';
+        for (const sp of sparks) { const a = Math.sin(Math.PI * sp.age / sp.life) * f, x = sp.x * g.W, y = g.top + sp.y * g.ch, r = 7 * K * sp.s;
+          glow(c, x, y, r * 2, '#fff0c8', 0.5 * a); c.fillStyle = `rgba(255,250,232,${0.9 * a})`; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.16, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.16, y); c.closePath(); c.moveTo(x - r, y); c.lineTo(x, y - r * 0.16); c.lineTo(x + r, y); c.lineTo(x, y + r * 0.16); c.closePath(); c.fill(); }
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      },
+      dispose() { glowL?.remove(); },
+    };
+  });
+
   export { HEROES };

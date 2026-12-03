@@ -54,7 +54,36 @@ stage.hooks.onScene = sc => gpu.setMood(sc.mood); // each film's colour grade
 applyQuality();
 stage.warmup();
 gpu.warm();
-document.body.classList.add('ready');
+
+/* ---------- landing menu → mode ----------
+   Three buttons: play the reel (home ↔ films), play the home scene only, or settings (the full rotation with its controls).
+   Each goes full screen (it must be asked for inside the click) and starts the show; body.ready releases the logo's intro
+   animations, so they play now rather than behind the menu. ?mode=… or ?movie=… skip the menu (testing). */
+const body = document.body;
+function start(mode, full) {
+  if (body.classList.contains('playing')) return;
+  if (full && !document.fullscreenElement) (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement)?.catch?.(() => {});
+  body.classList.add('playing', 'ready');
+  document.activeElement?.blur?.();
+  stage.startMode(mode);
+}
+for (const b of document.querySelectorAll('.menu-btn')) b.addEventListener('click', () => start(b.dataset.mode, true));
+const qs = new URLSearchParams(location.search), qMode = qs.get('mode');
+if (qMode) start(qMode, false); else if (qs.get('movie')) start('settings', false); // (the menu itself only uses transitions, so it needs no .ready)
+
+/* exit: move the pointer into the bottom-right corner and a round button appears; it leaves full screen and goes back to the menu */
+const CORNER = 170;
+window.addEventListener('mousemove', e => body.classList.toggle('near', body.classList.contains('playing') && window.innerWidth - e.clientX < CORNER && window.innerHeight - e.clientY < CORNER));
+document.documentElement.addEventListener('mouseleave', () => body.classList.remove('near'));
+document.querySelector('.exit-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  // back to the menu in place: no reload, so there's no second warm-up (everything is already cached)
+  stage.stopMode(); gpu.setMood({});
+  body.classList.remove('playing', 'ready', 'near');
+  // rewind the logo's and hashtag's intro animations (held at their start until the next mode adds .ready)
+  for (const el of document.querySelectorAll('.center, .center *, .bar, .bar *')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+});
 
 let last = performance.now();
 function loop(now) {

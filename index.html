@@ -39,10 +39,12 @@
           <path id="mTb" d="M726.91,631.74c1.82-.3,5.41-.05,5.51,1.12l.48,5.82c-15.080,48.21-46.08,90.55-89.04,117.02-27.97,15.78-58.47,22.95-89.1,14.72-46.79-12.57-62.69-60.56-52.55-104.79,8.76-38.21,28.61-71.12,55.84-99.36,62.17-64.47,154.08-96.17,242.9-101.25,48.57-2.78,95.3,1.86,143.15,10.82l104.17,19.52c26.74,5.010,53.08,5.92,80.07,5.25,22.85-.57,44.09-7.45,64.09-18.04,18.43-9.76,23.92-22.41,29.54-23.65,9.01-1.99-2.98,21.92-24.19,36.78-29.23,20.47-61.8,32.54-97.64,36.17-37.15,3.77-73.62,2.64-110.96-2.97l-127.94-19.23c-106.77-16.05-208.82-9.48-290.930,64.67-35.79,32.32-60.73,81.22-57.83,129.5,2.01,33.44,25.93,56,59.79,56.08,33.02.08,63.24-12.39,89.17-33.72,29.88-24.88,51.27-56.87,65.48-94.46Z"/>
           <!-- interlace: the T runs BEHIND the N, except that its crossbar threads up through the slit
                between the N's 2nd and 3rd strokes and lies OVER the 3rd stroke (needle through the eye).
-               `thread` is everything right of that slit; the dark rims are the shadow gaps where strokes cross. -->
+               `thread` is everything right of that slit; where strokes cross, the strand on top casts a soft shadow onto the one beneath (#weave-soft). -->
           <clipPath id="thread"><polygon points="735,420 703,500 679,552 655,606 840,606 840,420"/></clipPath>
           <clipPath id="onT"><use href="#mTb"/><use href="#mTs"/></clipPath>
           <clipPath id="onN"><use href="#mN"/></clipPath>
+          <!-- the soft shadow a strand casts where it lies across another: blurred, then clipped to the strand beneath -->
+          <filter id="weave-soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="6"/><feOffset dy="2"/></filter>
           <!-- heartbeat "love wave" (Notting Hill): a ring of light that grows from the crossing over the whole
                monogram, lighting the strokes as it passes (styles.css scales .wave-ring while .mark has .beat) -->
           <radialGradient id="wave-ring-g">
@@ -58,10 +60,10 @@
         </defs>
         <g fill="url(#gold)">
           <use href="#mTs"/><use href="#mTb"/>
-          <use href="#mN" fill="none" stroke="#1c0f06" stroke-opacity="0.8" stroke-width="10" clip-path="url(#onT)"/>
+          <g clip-path="url(#onT)"><use href="#mN" fill="none" stroke="#4a2c0c" stroke-opacity="0.55" stroke-width="16" filter="url(#weave-soft)"/></g>
           <use href="#mN"/>
           <g clip-path="url(#thread)">
-            <use href="#mTb" fill="none" stroke="#1c0f06" stroke-opacity="0.8" stroke-width="10" clip-path="url(#onN)"/>
+            <g clip-path="url(#onN)"><use href="#mTb" fill="none" stroke="#4a2c0c" stroke-opacity="0.55" stroke-width="16" filter="url(#weave-soft)"/></g>
             <use href="#mTb"/>
           </g>
         </g>
@@ -95,7 +97,25 @@
     </div>
   </footer>
 
-  <div class="hint">Click or press <b>F</b> for full screen&ensp;·&ensp;<b>←</b> <b>→</b> change film&ensp;·&ensp;<b>Space</b> hold</div>
+  <div class="hint">Press <b>F</b> for full screen&ensp;·&ensp;<b>←</b> <b>→</b> change film&ensp;·&ensp;<b>Space</b> hold</div>
+
+  <!-- landing menu: three round buttons. main.js starts the chosen mode full screen (engine2d.js startMode) -->
+  <nav class="menu" aria-label="Start the show">
+    <button class="menu-btn" data-mode="schedule" aria-label="Play the reel: the garden, then a film, and back">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path class="ico-line" d="M38.72 15.5A17 17 0 1 1 26.95 7.26"/><path d="M30.9 7.96 27.56 3.81 26.34 10.71Z"/><path d="M19.5 15.5v17l13.5-8.5z"/></svg>
+      <span class="menu-label">Play reel</span>
+    </button>
+    <button class="menu-btn" data-mode="idle" aria-label="Play the garden scene only, on a loop">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path class="ico-line" d="M38.72 15.5A17 17 0 1 1 26.95 7.26"/><path d="M30.9 7.96 27.56 3.81 26.34 10.71Z"/><path d="M19.5 15.5v17l13.5-8.5z"/><text x="37.5" y="9.6" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">1</text></svg>
+      <span class="menu-label">Garden only</span>
+    </button>
+    <button class="menu-btn" data-mode="settings" aria-label="Settings: every film with the scene list, captions and controls">
+      <svg class="ico-line" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15"/><path d="M24 14v10l7 5"/><g stroke-width="2"><path d="M24 9.5v2.5M24 36v2.5M9.5 24h2.5M36 24h2.5"/></g></svg>
+      <span class="menu-label">Settings</span>
+    </button>
+  </nav>
+  <!-- the only way back to the menu: move to the bottom-right corner and this appears -->
+  <button class="exit-btn" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
   <div class="debug" hidden></div>
 
   <script type="module" src="/src/main.js"></script>

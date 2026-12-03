@@ -80,3 +80,4 @@ running page (`?movie=<id>&dur=60`), and tick it off in the tracker at the botto
 | WandaVision (reel 28, pack 43; approved) | ✅ room repainted VFX-realistic | ✅ Yellowtail, white 1950s script | ✅ | ✅ |
 | Loki (reel 29, pack 44; approved) | ✅ Yggdrasil tree of light, roots | ✅ Metamorphous, gold with green glow | ✅ | ✅ |
 | Alice in Borderland (reel 30, pack 50; approved) | ✅ city, tower and blimp repainted; red sky beams | ✅ Archivo Black, white with card-red edge | ✅ | ✅ |
+| Idle home scene: Golden Garden (`?movie=idle`; draft 1) | ✅ golden-hour garden in soft focus, bokeh, petals | ✅ default Playfair, warm brown | — | ✅ swirl of petals and gold |
