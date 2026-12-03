@@ -1226,9 +1226,10 @@ import { HEROES } from './heroes.js';
   })();
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (mode !== 'settings') return; // the menu and the two play modes take no keys
-    if (k === 'f') toggleFull();
-    else if (k === 'arrowright' || k === 'n') jump(1);
+    if (!mode) return; // the menu takes no keys
+    if (k === 'f') { toggleFull(); return; } // full screen in every mode (e.g. back in after Esc)
+    if (mode !== 'settings') return; // the two play modes take no other keys
+    if (k === 'arrowright' || k === 'n') jump(1);
     else if (k === 'arrowleft' || k === 'p') jump(-1);
     else if (k === ' ') { paused = !paused; picker.refresh(); e.preventDefault(); }
     else if (k === 'c') { cfg.caption = !cfg.caption; if (!cfg.caption) capEl.classList.remove('show'); else if (cur && cur.t > 1.2 && cur.t < cur.dur - 3) { cur.capShown = true; capEl.classList.add('show'); } }
