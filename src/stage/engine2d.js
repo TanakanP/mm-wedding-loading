@@ -7,11 +7,12 @@
           Space  hold current film     C  caption on/off    L  letterbox on/off
    URL:   ?movie=<id or number>  ?dur=25  ?min=20&max=30  ?caption=0
           ?letterbox=1  ?scale=1.35  ?density=1  ?debug
-          ?mode=schedule|idle|settings (skip the menu)  ?film=20 (schedule: seconds per film)
+          ?mode=schedule|idle|party|settings (skip the menu)  ?film=20 (schedule: seconds per film)
    Modes (picked on the landing menu, main.js → startMode):
      schedule  films only, `film` s each (20 by default): a shuffled order with no repeats until every film has played,
                then purely at random. Shows the studio line and "Now Showing" with the film's name, nothing else.
      idle      the home scene only, for as long as it runs. Nothing on screen but the scene.
+     party     the after-party scene (a concert stage) only, for as long as it runs. Nothing on screen but the scene.
      settings  the film rotation with the studio line, captions, scene picker and keys (as before the menu existed)
 ------------------------------------------------------------------- */
 import { SHAPES, ShapeUtil as U } from './shapes.js';
@@ -994,13 +995,14 @@ import { HEROES } from './heroes.js';
   /* ---------- scheduler ---------- */
   let cur = null, gap = 2.6, bag = [], history = [], hpos = -1, paused = false, pendingIndex = null;
   let mode = null, filmBag = [], allShown = false; // mode: null while the landing menu is up (nothing plays)
-  const FILMS = SCENES.map((_, i) => i).filter(i => !SCENES[i].idle), HOME = SCENES.findIndex(s => s.idle);
+  const FILMS = SCENES.map((_, i) => i).filter(i => !SCENES[i].idle), HOME = SCENES.findIndex(s => s.id === 'idle'), PARTY = SCENES.findIndex(s => s.id === 'party');
   let fxs = [];
   const tint = [104, 65, 75], tintT = [104, 65, 75];
 
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function nextIndex() {
     if (mode === 'idle') return HOME;
+    if (mode === 'party') return PARTY;
     if (mode === 'schedule') { // films only: every film once in a shuffled order, then any film at random
       let i;
       if (allShown) i = FILMS[(Math.random() * FILMS.length) | 0];
@@ -1064,7 +1066,7 @@ import { HEROES } from './heroes.js';
 
   function begin(i) {
     const sc = SCENES[i];
-    const dur = mode === 'idle' ? 1e9 : mode === 'schedule' ? cfg.filmDur : R(cfg.durMin, cfg.durMax);
+    const dur = mode === 'idle' || mode === 'party' ? 1e9 : mode === 'schedule' ? cfg.filmDur : R(cfg.durMin, cfg.durMax);
     cur = { i, sc, t: 0, dur, acc: sc.layers.map(() => 0), tag: {}, capShown: false };
     cur.fx = (sc.fx || []).map(e => makeFx(e, sc));
     picker.mark(i);
@@ -1080,7 +1082,7 @@ import { HEROES } from './heroes.js';
     tagTransition(sc.font);      // …and the hashtag jumps to this film's lettering like a reel change
     setProps(sc.id);
     body.classList.toggle('bright', !!sc.bright); // bright scenes drop the dark halo behind the logo
-    body.classList.toggle('home', !!sc.idle); // the home scene: no dark scrims over its cream light
+    body.classList.toggle('home', i === HOME); // the garden: no dark scrims over its cream light
   }
   function end(nextGap = 1.4) {
     if (!cur) return;
@@ -1250,8 +1252,9 @@ import { HEROES } from './heroes.js';
      reel/year line, picker and hint are hidden: body.mode-schedule). Settings is the full rotation with all of those. */
   export function startMode(m) {
     if (mode) return; mode = m;
-    if (m === 'idle') cfg.caption = false;
-    body.classList.add(`mode-${m}`); body.classList.toggle('clean', m === 'idle');
+    const clean = m === 'idle' || m === 'party'; // the two home scenes show nothing but the scene
+    if (clean) cfg.caption = false;
+    body.classList.add(`mode-${m}`); body.classList.toggle('clean', clean);
     gap = 2.6; keepAwake();
   }
   /* back to the menu without reloading (a reload re-runs the whole warm-up, ~1.5 s or more of a frozen screen): the scene and
@@ -1266,7 +1269,7 @@ import { HEROES } from './heroes.js';
     mode = null; cur = null; gap = 2.6; history = []; hpos = -1; bag = []; filmBag = []; allShown = false; paused = false; pendingIndex = null;
     cfg.caption = caption0; capEl.classList.remove('show'); setProps(null);
     reel = null; tagShown = false; tagEl.classList.remove('reel'); applyFont({});
-    body.classList.remove('mode-schedule', 'mode-idle', 'mode-settings', 'clean', 'home', 'bright');
+    body.classList.remove('mode-schedule', 'mode-idle', 'mode-party', 'mode-settings', 'clean', 'home', 'bright');
     tintT.splice(0, 3, 104, 65, 75); picker.mark(-1);
   }
   export { toggleFull };

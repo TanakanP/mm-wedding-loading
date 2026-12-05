@@ -56,7 +56,8 @@ stage.warmup();
 gpu.warm();
 
 /* ---------- landing menu → mode ----------
-   Three buttons: play the reel (home ↔ films), play the home scene only, or settings (the full rotation with its controls).
+   Buttons: play the reel (films only), the garden only, the after-party stage only, and Debug (hidden until developer
+   mode is unlocked: the full rotation with its controls).
    Each goes full screen (it must be asked for inside the click) and starts the show; body.ready releases the logo's intro
    animations, so they play now rather than behind the menu. ?mode=… or ?movie=… skip the menu (testing). */
 const body = document.body;

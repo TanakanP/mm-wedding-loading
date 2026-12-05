@@ -132,6 +132,14 @@
     { id: 'idle', idle: true, bright: true, title: 'Golden Garden', year: 2026, tint: '#e8a868', fx: [['goldenGarden'], ['brightLogo', { glow: '#fff2d8', ink: '90,50,30' }]],
       font: { color: '#8a5434', shadow: '0 1px 0 rgba(255,248,232,0.8), 0 0 14px rgba(255,240,210,0.9)' },
       mood: { exposure: 1.02, sat: 1.05, contrast: 1.02, lift: 0.03, split: 0.2, shadow: '#6a4a3a', high: '#fff0d8', bloom: 0.7, threshold: 0.78, grain: 0.05, vignette: 0.28 }, layers: [] },
+    // the after-party home scene: a rainy Shibuya street in red and black, after the SPECIALZ opening; the monogram's power on the beat.
+    // Not a film, and only on the menu's After Party button (mode 'party'): idle keeps it out of the film shuffle and the caption
+    { id: 'party', idle: true, title: 'After Party', year: 2026, tint: '#8a1010', fx: [['shibuyaNight']],
+      font: { family: "'Chakra Petch', 'Dela Gothic One', sans-serif", style: 'italic', weight: 700, size: 0.95, spacing: '0.05em',
+        // sleek italic lettering (it pairs with the AFTER PARTY title under it), white-hot, glowing in the monogram's power colour (shibuyaNight sets --sby-pw and --sby-tint as the colour moves)
+        fill: 'linear-gradient(180deg, #ffffff 0%, #fff6f2 45%, var(--sby-tint, #ffb4a4) 100%)',
+        filter: 'drop-shadow(0 0 1px var(--sby-pw, #ff2a1a)) drop-shadow(0 0 6px var(--sby-pw, #ff2a1a)) drop-shadow(0 0 18px var(--sby-pw, #ff2a1a))' },
+      mood: { exposure: 1.0, sat: 1.12, contrast: 1.15, lift: 0.0, split: 0.35, shadow: '#0a2a2c', high: '#ff6a4a', bloom: 1.1, threshold: 0.5, grain: 0.16, vignette: 0.6 }, layers: [] },
   ];
 
   export { SCENES };

@@ -153,6 +153,48 @@ body.bright .halo { opacity: 0; } /* daylit films (scenes.js `bright: true`) lig
   background: linear-gradient(90deg, rgba(215, 184, 116, 0), rgba(215, 184, 116, 0.85));
 }
 .hashtag::after { transform: scaleX(-1); }
+/* After Party (heroes.js shibuyaNight adds .sby-tag and --sby-pw): each side a line of light in the power's colour,
+   white-hot by the text, with streaks of flame racing out along it, away from the hashtag, on a loop.
+   Three streak layers of different lengths and speeds (one 1.2 s loop: each moves a whole number of its tiles),
+   so the flicker never repeats in step; a mask fades the line out at its far end.
+   No gap: each line runs in under the lettering (behind it: z-index inside the isolated .hashtag) and its hot end
+   swells into a soft bloom of the power's colour, so it grows out of the hashtag's own glow. */
+.hashtag.sby-tag { gap: 0; isolation: isolate; }
+.hashtag.sby-tag::before, .hashtag.sby-tag::after {
+  width: 16vmin; height: 1em; transform: none; position: relative; z-index: -1;
+  will-change: transform; /* its own layer: the flow repaints only the line, never the hashtag's filtered text */
+  animation: sby-flow-l 1.2s linear infinite;
+}
+.hashtag.sby-tag::before {
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, #fff 30%, var(--sby-pw, #ff2a1a)), color-mix(in srgb, var(--sby-pw, #ff2a1a) 40%, transparent) 45%, transparent) 100% 50% / 2.6em 100% no-repeat, /* the bloom where it leaves the text */
+    radial-gradient(ellipse 70% 50% at 25% 50%, #fff, var(--sby-pw, #ff2a1a) 35%, transparent) 0 50% / 2.2em 0.2em repeat-x, /* tongues: a hot head leading, a tail trailing back */
+    linear-gradient(90deg, transparent, #ffe8e0 6%, var(--sby-pw, #ff2a1a) 35%, transparent 80%) 0 calc(50% - 0.09em) / 3.4em 1px repeat-x,
+    linear-gradient(90deg, transparent, #fff 10%, var(--sby-pw, #ff2a1a) 30%, transparent 65%) 0 calc(50% + 0.08em) / 1.5em 1px repeat-x,
+    linear-gradient(90deg, transparent, var(--sby-pw, #ff2a1a) 55%, #fff) 0 50% / 100% 1px no-repeat,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--sby-pw, #ff2a1a) 45%, transparent), transparent) 0 50% / 100% 100% no-repeat; /* the glow, painted in (not a filter), brightest by the text */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%); mask-image: linear-gradient(90deg, transparent, #000 50%);
+  margin-right: -0.45em;
+}
+.hashtag.sby-tag::after {
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, #fff 30%, var(--sby-pw, #ff2a1a)), color-mix(in srgb, var(--sby-pw, #ff2a1a) 40%, transparent) 45%, transparent) 0 50% / 2.6em 100% no-repeat, /* the bloom where it leaves the text */
+    radial-gradient(ellipse 70% 50% at 75% 50%, #fff, var(--sby-pw, #ff2a1a) 35%, transparent) 0 50% / 2.2em 0.2em repeat-x,
+    linear-gradient(270deg, transparent, #ffe8e0 6%, var(--sby-pw, #ff2a1a) 35%, transparent 80%) 0 calc(50% - 0.09em) / 3.4em 1px repeat-x,
+    linear-gradient(270deg, transparent, #fff 10%, var(--sby-pw, #ff2a1a) 30%, transparent 65%) 0 calc(50% + 0.08em) / 1.5em 1px repeat-x,
+    linear-gradient(270deg, transparent, var(--sby-pw, #ff2a1a) 55%, #fff) 0 50% / 100% 1px no-repeat,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--sby-pw, #ff2a1a) 45%, transparent), transparent) 0 50% / 100% 100% no-repeat; /* brightest by the text */
+  -webkit-mask-image: linear-gradient(270deg, transparent, #000 50%); mask-image: linear-gradient(270deg, transparent, #000 50%);
+  margin-left: -0.45em; animation-name: sby-flow-r;
+}
+@keyframes sby-flow-l { /* leftward: out from the hashtag on the left side */
+  from { background-position: 100% 50%, 0 50%, 0 calc(50% - 0.09em), 0 calc(50% + 0.08em), 0 50%, 0 50%; }
+  to { background-position: 100% 50%, -4.4em 50%, -3.4em calc(50% - 0.09em), -4.5em calc(50% + 0.08em), 0 50%, 0 50%; }
+}
+@keyframes sby-flow-r { /* rightward, on the right side */
+  from { background-position: 0 50%, 0 50%, 0 calc(50% - 0.09em), 0 calc(50% + 0.08em), 0 50%, 0 50%; }
+  to { background-position: 0 50%, 4.4em 50%, 3.4em calc(50% - 0.09em), 4.5em calc(50% + 0.08em), 0 50%, 0 50%; }
+}
 .tag-text {
   display: inline-block; white-space: nowrap;
   /* a fixed line height (the default Playfair line), so a film's font or size never moves the logo above it */

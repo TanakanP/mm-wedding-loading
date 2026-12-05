@@ -210,6 +210,7 @@ import motuMemeUrl from '../assets/motu-meme.webp';
   function blurred(c, px, fn) {
     const t = offscreen(c.canvas.width, c.canvas.height, tc => { tc.setTransform(c.getTransform()); tc.__d = c.__d; tc.__w = c.__w; tc.__h = c.__h; fn(tc); });
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = `blur(${px * dpr(c)}px)`; c.drawImage(t, 0, 0); c.restore();
+    t.width = t.height = 0; // free the scratch canvas now, not at a later garbage collection (a big one stalls a frame)
   }
   const fontsTag = () => (typeof document !== 'undefined' && document.fonts?.check('italic 500 20px "Playfair Display"') ? '+f' : ''); // repaint lettering once web fonts load
   function fillP(c, P, style, comp) { c.save(); if (comp) c.globalCompositeOperation = comp; c.beginPath(); P(c); c.fillStyle = style; c.fill(); c.restore(); }
@@ -10138,6 +10139,442 @@ import motuMemeUrl from '../assets/motu-meme.webp';
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       },
       dispose() { glowL?.remove(); },
+    };
+  });
+
+  /* =================================================================
+     After Party — the second home scene: Shibuya at night in red and black, the monogram charged with power on the beat
+     ================================================================= */
+  /* Only on the menu's After Party button (mode 'party'). After the look of the SPECIALZ opening the couple loves (the mood
+     only: no characters, techniques or names from the show): blood red and black, cold teal in the deepest shadows, heavy grain.
+     The city is a real street view: the camera stands in the road at eye height looking down a rainy canyon of towers to the
+     far block, where a big screen hangs over the end of the street just above the monogram. Lit windows, shopfronts, vertical
+     signs jutting over the pavements, billboards, street lamps, red aviation lights, haze, all of it mirrored in the wet road;
+     cars queue and go with the lights, people cross under umbrellas, rain, out-of-focus lights drifting close to the lens.
+     Painted once (sbyWorld + paintSbyCity, a 3D street projected by sbyCam): the city unlit, its lights on black, and their
+     reflections. Per frame: the screen, the billboards' pulse, traffic, walkers, rain.
+     The monogram is power, all particles and light: an aura round the letters (pre-blurred per colour on the canvas), a dark
+     fill with a band of energy climbing it and a hot rim (cursedLogo, an SVG overlay), flames licking off the letters (GPU).
+     It runs on a 124 bpm clock: every beat a pulse of the aura and a burst of power off the letters; the last four beats of
+     every 16 charge up (power drawn in from all round, the city dims, a rumble), and the 16th drops. The drops alternate:
+       blast  the power bursts out of the letters: a shockwave, sparks, a column of fire, a ring of smoke, a flash
+       slash  eight invisible blades cut the city on the eighth notes: each cut sweeps white-hot across, the city slides apart
+              along it over a black gap with molten edges, sparks, chips of the city and dust fly; the last two cross in an X
+              through the monogram
+     Each drop moves the power to the next colour: crimson, blue, violet, ember. */
+  const SBY_E = [[255, 26, 40], [40, 110, 255], [160, 60, 255], [255, 84, 20]];
+  const sbyMix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  const sbyHex = v => '#' + v.map(x => (Math.round(clamp(x, 0, 255) / 17) * 17).toString(16).padStart(2, '0')).join(''); // quantised, so the GPU's colour cache stays small
+  const sbyCss = (v, a = 1) => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${a})`;
+  const SBY_JP = '\'Hiragino Mincho ProN\', \'Yu Mincho\', \'Noto Serif JP\', serif';
+  const SBY_DIM = 0.55, SBY_BEAT = 60 / 124, SBY_T0 = 2, SBY_ZE = 128, SBY_FOG = [46, 9, 14]; // the beat; the first beat's time; how far off the end block stands; the haze
+  const sbyFog = Z => 1 - Math.exp(-Z / 120);
+  const sbyCam = g => { const F = g.W * 0.82, vy = g.top + g.ch * 0.54, h = 1.7; // eye height in the road; the horizon a little under the middle
+    return { F, vy, h, P: (X, Yu, Z) => [g.W / 2 + F * X / Z, vy + F * (h - Yu) / Z] }; }; // metres: X across, Yu up, Z away
+  const SBY_SIGNS = ['カラオケ', 'ラーメン', '居酒屋', 'ホテル', '映画館', 'ゲーム', '薬局', '焼肉', 'BAR', '喫茶', '書店'];
+  const SBY_WIN = [[255, 214, 170], [255, 170, 90], [205, 225, 255], [255, 236, 210], [255, 70, 50]];
+  const SBY_NEON = [[255, 40, 40], [255, 250, 245], [255, 176, 64], [255, 70, 130], [255, 30, 30], [70, 225, 255]];
+  let SBY_W = null;
+  function sbyWorld() { // the street, in metres: towers down both sides, the block across the far end, the skyline beyond, lamps
+    if (SBY_W) return SBY_W;
+    const r = rng(7301), B = [], E = [], SK = [], lamps = [];
+    for (const side of [-1, 1]) for (let z = 9 + r() * 3; z < 112; ) {
+      const z1 = Math.min(z + 7 + r() * 15, 118), b = { side, z0: z, z1, h: 18 + r() * 52, style: pick3(r, ['glass', 'concrete', 'tile']), lit: 0.3 + r() * 0.45, seed: (r() * 1e9) | 0, signs: [] };
+      const ns = r() < 0.8 ? 1 + (r() < 0.45 ? 1 : 0) : 0;
+      for (let i = 0; i < ns; i++) { const w = pick3(r, SBY_SIGNS); b.signs.push({ z: z + 1 + r() * (z1 - z - 2), y0: 4.5 + r() * 4, w, col: pick3(r, SBY_NEON), dark: r() < 0.4 }); }
+      if (r() < 0.4 && b.h > 24) b.bill = { za: z + 1, zb: Math.min(z1 - 1, z + 7 + r() * 6), y0: 9 + r() * Math.min(10, b.h - 22), col: pick3(r, SBY_NEON), ph: r() * TAU };
+      B.push(b); z = z1 + (r() < 0.3 ? 3 + r() * 5 : 0.3);
+    }
+    for (const [a, b] of [[-90, -11], [11, 90]]) for (let x = a; x < b - 1; ) { const w = Math.min(b - x, 7 + r() * 13); E.push({ x0: x, x1: x + w, h: 12 + r() * 30, seed: (r() * 1e9) | 0, lit: 0.25 + r() * 0.4 }); x += w; }
+    E.push({ x0: -11, x1: 11, h: 43, seed: 4242, lit: 0.2, tower: true });
+    for (let x = -700; x < 700; ) { const w = 14 + r() * 40; SK.push({ x0: x, x1: x + w, h: 25 + r() * 110, z: 380 + r() * 200, seed: (r() * 1e9) | 0 }); x += w; }
+    for (let z = 12; z < 118; z += 18) for (const s of [-1, 1]) lamps.push({ X: s * 11.4, z: z + (s > 0 ? 7 : 0) });
+    return (SBY_W = { B: B.sort((p, q) => q.z0 - p.z0), E, SK, lamps });
+  }
+  /* the street, in one of three layers: 'base' the city unlit, under its red sky; 'lit' its lights alone, on black (anything
+     solid painted black, so it hides the lights behind it); 'refl' the same lights mirrored under the road (Y → -Y), for the wet street */
+  function paintSbyCity(c, g, mode) {
+    const { W, H, K } = g, cam = sbyCam(g), F = cam.F, wd = sbyWorld(), lit = mode !== 'base', LIT = mode === 'lit';
+    const P = mode === 'refl' ? (X, Yu, Z) => cam.P(X, -Yu, Z) : cam.P;
+    const quad = (a, b, d, e) => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); };
+    const rect = (x0, y0, x1, y1, Z) => { const a = P(x0, y0, Z), b = P(x1, y1, Z); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; };
+    const fogA = Z => 1 - 0.8 * sbyFog(Z); // how much of a light gets through the haze
+    const solid = (col, Z) => sbyCss(sbyMix(col, SBY_FOG, sbyFog(Z)));
+    const hz = cam.vy;
+    if (!lit) {
+      // the sky: black overhead, the city's red glow low down, low cloud lit from below
+      c.fillStyle = lin(c, 0, 0, 0, hz + 20, ['#020103', '#07030a', [0.7, '#1c050a'], '#4a0c10']); c.fillRect(0, 0, W, hz + 20);
+      c.save(); c.translate(W / 2, hz); c.scale(1, 0.38); c.fillStyle = rad(c, 0, 0, 0, W * 0.7, ['rgba(255,60,36,0.55)', [0.4, 'rgba(200,24,20,0.25)'], 'rgba(120,0,0,0)']); c.fillRect(-W, -W, W * 2, W * 2); c.restore();
+      blurred(c, 16 * K, q => { const r = rng(7311); for (let i = 0; i < 26; i++) { const x = r() * W, y = hz * (0.05 + r() * 0.8), w = W * (0.1 + r() * 0.3), h = w * (0.05 + r() * 0.06);
+        q.fillStyle = `rgba(${(120 + r() * 80) | 0},${(14 + r() * 20) | 0},${(20 + r() * 10) | 0},${0.1 + 0.3 * (y / hz)})`; q.beginPath(); q.ellipse(x, y, w, h, 0, 0, TAU); q.fill(); } });
+      // the road: wet black asphalt, paler towards the glow at the far end; the pavements; the markings; the two zebra crossings
+      c.fillStyle = lin(c, 0, hz, 0, H, ['#24100f', '#0c0708', '#050405']); c.fillRect(0, hz, W, H - hz);
+      const g0 = (X, Z) => P(X, 0, Z);
+      for (const s of [-1, 1]) { quad(g0(s * 11, 4), g0(s * 11, 140), g0(s * 16, 140), g0(s * 16, 4)); c.fillStyle = '#100a0b'; c.fill();
+        c.strokeStyle = 'rgba(150,80,70,0.3)'; c.lineWidth = 1.2 * K; c.beginPath(); c.moveTo(...g0(s * 11, 4)); c.lineTo(...g0(s * 11, 140)); c.stroke(); }
+      c.fillStyle = 'rgba(200,180,180,0.16)';
+      for (const X of [-3.6, 3.6]) for (let z = 25; z < 106; z += 9) { quad(g0(X - 0.08, z), g0(X + 0.08, z), g0(X + 0.08, z + 3), g0(X - 0.08, z + 3)); c.fill(); }
+      c.fillStyle = 'rgba(220,170,60,0.14)'; for (const X of [-0.22, 0.22]) { quad(g0(X - 0.07, 23.5), g0(X + 0.07, 23.5), g0(X + 0.07, 108), g0(X - 0.07, 108)); c.fill(); }
+      for (const [za, zb] of [[16, 22], [109, 115]]) { c.fillStyle = `rgba(215,200,200,${0.22 * fogA(za)})`;
+        for (let X = -10.5; X < 10.4; X += 1) { quad(g0(X, za), g0(X + 0.5, za), g0(X + 0.5, zb), g0(X, zb)); c.fill(); }
+        quad(g0(0.4, zb + 0.8), g0(10.5, zb + 0.8), g0(10.5, zb + 1.2), g0(0.4, zb + 1.2)); c.fill(); quad(g0(-10.5, za - 1.2), g0(-0.4, za - 1.2), g0(-0.4, za - 0.8), g0(-10.5, za - 0.8)); c.fill(); }
+    }
+    // the skyline far beyond the end of the street, hazy
+    for (const s of wd.SK) { const [x, y, w, h] = rect(s.x0, s.h, s.x1, 0, s.z);
+      if (!lit) { c.fillStyle = solid([22, 8, 10], s.z); c.fillRect(x, y, w + 0.6, h); continue; }
+      c.fillStyle = '#000'; c.fillRect(x, y, w + 0.6, h); const r = rng(s.seed);
+      for (let i = 0; i < 6; i++) { const wx = x + r() * w, wy = y + r() * h * 0.8; c.fillStyle = sbyCss(pick3(r, SBY_WIN), 0.3 * fogA(s.z)); c.fillRect(wx, wy, 1.2 * K, 1 * K); }
+      if (s.h > 90) glow(c, x + w / 2, y, 3 * K, '#ff2a1a', 0.8); }
+    // the block across the far end: shops at street level, windows, and the screen tower in the middle
+    for (const e of wd.E) { const [x, y, w, h] = rect(e.x0, e.h, e.x1, 0, SBY_ZE), r = rng(e.seed);
+      if (!lit) { c.fillStyle = lin(c, 0, y, 0, y + h, [solid([40, 18, 22], SBY_ZE * 0.7), solid([18, 8, 10], SBY_ZE * 0.7)]); c.fillRect(x, y, w + 0.6, h); c.fillStyle = 'rgba(255,70,50,0.25)'; c.fillRect(x, y, w, 1 * K); }
+      else { c.fillStyle = '#000'; c.fillRect(x, y, w + 0.6, h); }
+      for (let fy = 4.5; fy + 2.4 < e.h - 1; fy += 3.4) { let on = r() < e.lit; const col = pick3(r, SBY_WIN);
+        for (let fx = e.x0 + 0.8; fx + 1.4 < e.x1 - 0.5; fx += 2.2) { if (r() < 0.25) on = r() < e.lit; const br = r(); if (e.tower && fy > 19 && fy < 43) continue;
+          const [wx, wy, ww, wh] = rect(fx, fy + 2.2, fx + 1.4, fy, SBY_ZE);
+          if (!lit) { c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(wx, wy, ww, wh); } else if (on) { c.fillStyle = sbyCss(col, (0.35 + 0.55 * br) * fogA(SBY_ZE)); c.fillRect(wx, wy, ww, wh); } } }
+      { const r2 = rng(e.seed + 1); for (let fx = e.x0 + 0.2; fx < e.x1 - 1; ) { const sw = Math.min(e.x1 - fx - 0.2, 3 + r2() * 5), col = pick3(r2, SBY_WIN), on = r2() < 0.85, [sx, sy, sww, sh] = rect(fx, 3.4, fx + sw - 0.3, 0.2, SBY_ZE);
+        if (!lit) { c.fillStyle = '#080506'; c.fillRect(sx, sy, sww, sh); } else if (on) { c.fillStyle = sbyCss(col, 0.8 * fogA(SBY_ZE)); c.fillRect(sx, sy, sww, sh); }
+        fx += sw; } }
+      if (e.tower) { const [sx, sy, sw, sh] = rect(-9.6, 40.6, 9.6, 21.4, SBY_ZE); c.fillStyle = lit ? '#000' : '#030102'; c.fillRect(sx, sy, sw, sh); // the screen's frame (its picture is drawn every frame)
+        if (lit) { const [tx, ty, tw, th] = rect(-9.6, 42.2, 9.6, 41, SBY_ZE); c.fillStyle = sbyCss([255, 40, 30], 0.9 * fogA(SBY_ZE)); c.fillRect(tx, ty, tw, th); if (LIT) glow(c, tx + tw / 2, ty + th, tw * 0.6, '#ff2a1a', 0.3); } } }
+    if (LIT) { const [ex, ey] = P(0, 4, SBY_ZE); glow(c, ex, ey, W * 0.3, '#ff3a2a', 0.22); } // the glow at the end of the street
+    // the towers down both sides, the farthest first: the corner face towards us, then the face along the street
+    for (const b of wd.B) {
+      const X = b.side * 15, r = rng(b.seed), base = b.style === 'glass' ? [16, 18, 26] : b.style === 'tile' ? [38, 20, 20] : [32, 25, 27];
+      const fr = rect(X, b.h, X + b.side * 40, 0, b.z0);
+      c.fillStyle = lit ? '#000' : solid(sbyMix(base, [0, 0, 0], 0.4), b.z0); c.fillRect(fr[0], fr[1], fr[2] + 0.6, fr[3]);
+      const a0 = P(X, 0, b.z0), a1 = P(X, b.h, b.z0), a2 = P(X, b.h, b.z1), a3 = P(X, 0, b.z1);
+      quad(a0, a1, a2, a3); c.fillStyle = lit ? '#000' : lin(c, a0[0], 0, a3[0], 0, [solid(base, b.z0), solid(base, b.z1)]); c.fill();
+      if (!lit) { c.strokeStyle = 'rgba(255,70,50,0.22)'; c.lineWidth = 1.2 * K; c.beginPath(); c.moveTo(...a1); c.lineTo(...a2); c.stroke(); }
+      // windows on the corner face
+      if (b.z0 > 22) { const r3 = rng(b.seed + 2); for (let fy = 4.6; fy + 2.3 < b.h - 1; fy += 3.6) for (let k = 0; k < 8; k++) { const on = r3() < b.lit * 0.9, col = pick3(r3, SBY_WIN), br = r3(), x0 = X + b.side * (1 + k * 2.6);
+        const [wx, wy, ww, wh] = rect(x0, fy + 2.3, x0 + b.side * 1.5, fy, b.z0);
+        if (!lit) { c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(wx, wy, ww, wh); } else if (on) { c.fillStyle = sbyCss(col, (0.3 + 0.6 * br) * fogA(b.z0)); c.fillRect(wx, wy, ww, wh); } } }
+      // windows along the street: floors 3.6 m apart, a pane every 2.2 m; whole runs lit or dark
+      const zs = [], fl = [], pw = b.style === 'glass' ? 1.3 : 1.0, pz = b.style === 'glass' ? 1.45 : 1.6; for (let z = b.z0 + 0.6; z + pw < b.z1 - 0.4; z += pz) zs.push(z); for (let y = 4.6; y + 2.1 < b.h - 1; y += 3.5) fl.push(y);
+      if (!lit) { c.strokeStyle = b.style === 'glass' ? 'rgba(130,140,170,0.13)' : 'rgba(170,110,100,0.13)'; c.lineWidth = 1 * K; c.beginPath();
+        for (const y of fl) { c.moveTo(...P(X, y - 0.6, b.z0)); c.lineTo(...P(X, y - 0.6, b.z1)); } c.stroke(); }
+      for (const y of fl) { let on = r() < b.lit; const col = pick3(r, SBY_WIN);
+        for (const z of zs) { if (r() < 0.22) on = r() < b.lit; const br = r(); if (b.bill && z > b.bill.za - 1.5 && z < b.bill.zb && y > b.bill.y0 - 2.5 && y < b.bill.y0 + 7) continue;
+          const pa = P(X, y, z), pb = P(X, y + 2.1, z), pc = P(X, y + 2.1, z + pw), pd = P(X, y, z + pw);
+          if (!lit) { quad(pa, pb, pc, pd); c.fillStyle = b.style === 'glass' ? 'rgba(60,40,60,0.24)' : 'rgba(0,0,0,0.5)'; c.fill(); continue; }
+          if (!on) continue; const al = (0.16 + 0.62 * br * br) * fogA(z), ma = P(X, y + 0.75, z), md = P(X, y + 0.75, z + pw);
+          quad(ma, pb, pc, md); c.fillStyle = sbyCss(col, al); c.fill(); quad(pa, ma, md, pd); c.fillStyle = sbyCss(col, al * 0.4); c.fill(); } }
+      // shopfronts at street level, and their light spilling on the wet pavement
+      { const r2 = rng(b.seed + 1); for (let z = b.z0 + 0.3; z < b.z1 - 1; ) { const sw = Math.min(b.z1 - z - 0.3, 3 + r2() * 5), col = pick3(r2, SBY_WIN), on = r2() < 0.85;
+        quad(P(X, 0.2, z), P(X, 3.4, z), P(X, 3.4, z + sw), P(X, 0.2, z + sw));
+        if (!lit) { c.fillStyle = '#080506'; c.fill(); }
+        else if (on) { c.fillStyle = sbyCss(col, 0.8 * fogA(z)); c.fill();
+          if (LIT) { quad(P(X, 0, z), P(X - b.side * 3.5, 0, z), P(X - b.side * 3.5, 0, z + sw), P(X, 0, z + sw)); c.fillStyle = sbyCss(col, 0.12 * fogA(z)); c.fill(); } }
+        z += sw; } }
+      if (LIT) { const u0 = P(X, 0, b.z0), u1 = P(X, 12, b.z0); quad(u0, u1, P(X, 12, b.z1), P(X, 0, b.z1)); c.fillStyle = lin(c, 0, u0[1], 0, u1[1], [`rgba(255,120,70,${0.14 * fogA(b.z0)})`, 'rgba(255,60,40,0)']); c.fill(); } // the shops' light washing up the face
+      // a billboard on the face
+      if (b.bill) { const q = b.bill; quad(P(X, q.y0, q.za), P(X, q.y0 + 7, q.za), P(X, q.y0 + 7, q.zb), P(X, q.y0, q.zb));
+        if (!lit) { c.fillStyle = '#0a0607'; c.fill(); } else { const p0 = P(X, q.y0 + 7, q.za), p1 = P(X, q.y0, q.za); c.fillStyle = lin(c, 0, p0[1], 0, p1[1], [sbyCss(q.col, 0.75 * fogA(q.za)), sbyCss(sbyMix(q.col, [0, 0, 0], 0.6), 0.6 * fogA(q.za))]); c.fill(); } }
+      // signs jutting out over the pavement, lettered top to bottom
+      for (const s of b.signs) { const hm = [...s.w].length * 1.25 + 0.8, [x, y, w, hh] = rect(X, s.y0 + hm, X - b.side * 1.3, s.y0, s.z), fa = fogA(s.z);
+        if (!lit) { c.fillStyle = '#0b0708'; c.fillRect(x, y, w, hh); continue; }
+        if (LIT) glow(c, x + w / 2, y + hh / 2, Math.max(w, hh) * 0.9, sbyHex(s.col), 0.2 * fa);
+        c.fillStyle = s.dark ? '#050203' : sbyCss(s.col, 0.92 * fa); c.fillRect(x, y, w, hh);
+        const cell = hh * 1.25 / hm, pad = hh * 0.4 / hm, fs = Math.min(w * 0.78, cell * 0.86);
+        if (fs > 2.5) { c.font = `800 ${fs}px ${SBY_JP}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = s.dark ? sbyCss(s.col, fa) : `rgba(40,4,6,${fa})`;
+          [...s.w].forEach((ch, i) => c.fillText(ch, x + w / 2, y + pad + cell * (i + 0.5))); } }
+      // red lights on the tall roofs
+      if (lit && b.h > 45) { const p = P(X, b.h, (b.z0 + b.z1) / 2); glow(c, p[0], p[1], 5 * K * 20 / Math.max(20, b.z0), '#ff2a1a', 0.9 * fogA(b.z0)); }
+    }
+    // the street lamps
+    for (const l of wd.lamps) { const p0 = P(l.X, 0, l.z), p1 = P(l.X, 7, l.z), p2 = P(l.X * 0.8, 7.3, l.z), fa = fogA(l.z), u = F / l.z;
+      if (!lit) { c.strokeStyle = '#060405'; c.lineWidth = Math.max(1, 0.18 * u); c.beginPath(); c.moveTo(...p0); c.lineTo(...p1); c.lineTo(...p2); c.stroke(); continue; }
+      glow(c, p2[0], p2[1], u * 2.4, '#ffc890', 0.45 * fa); glow(c, p2[0], p2[1], u * 0.45, '#fff6ea', fa);
+      if (LIT) { const ga = P(l.X * 0.8 - 2.6, 0, l.z), gb = P(l.X * 0.8 + 2.6, 0, l.z); c.beginPath(); c.moveTo(p2[0], p2[1]); c.lineTo(ga[0], ga[1]); c.lineTo(gb[0], gb[1]); c.closePath(); c.fillStyle = lin(c, 0, p2[1], 0, ga[1], [`rgba(255,200,150,${0.1 * fa})`, `rgba(255,150,100,${0.03 * fa})`]); c.fill(); } // its cone of light in the rain
+      if (LIT) { const gp = P(l.X * 0.86, 0, l.z); c.save(); c.translate(gp[0], gp[1]); c.scale(1, Math.max(0.04, 1.7 / l.z * 2.2)); glow(c, 0, 0, u * 5, '#ff9a60', 0.2 * fa); c.restore(); } }
+  }
+  function paintSbyLit(c, g) { // the lights, with their bloom baked in: the layer blurred twice and added onto itself
+    paintSbyCity(c, g, 'lit');
+    const cv = c.canvas, K = g.K; c.globalCompositeOperation = 'lighter';
+    for (const [px, a] of [[5, 0.55], [22, 0.45]]) { c.globalAlpha = a; blurred(c, px * K, q => { q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(cv, 0, 0); }); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  function paintSbyRefl(c, g) { // the lights in the wet road: mirrored, stretched down, blurred, broken by ripples
+    const { W, H, K } = g, vy = sbyCam(g).vy;
+    blurred(c, 3.2 * K, q => { q.translate(0, vy); q.scale(1, 1.5); q.translate(0, -vy); paintSbyCity(q, g, 'refl'); });
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fillRect(0, 0, W, vy + 1);
+    const r = rng(7321); for (let i = 0; i < 320; i++) { const y = vy + (H - vy) * Math.pow(r(), 0.8); c.fillStyle = `rgba(0,0,0,${0.25 + r() * 0.55})`; c.fillRect(r() * W * 1.1 - W * 0.1, y, W * (0.04 + r() * 0.3), (0.6 + r() * 2) * K * (0.4 + (y - vy) / (H - vy))); }
+    c.globalCompositeOperation = 'source-over';
+  }
+  function paintSbyAura(c, w, h, s, ds, col, lw, blur) { // the aura round the letters, in one colour: a wide stroke of the letter outlines, blurred once
+    c.translate(w / 2, h / 2); c.scale(s, s); c.translate(-615, -545);
+    blurred(c, blur * s, q => { q.strokeStyle = col; q.lineWidth = lw; q.lineJoin = 'round'; for (const d of ds) q.stroke(new Path2D(d)); });
+  }
+  const sbyAuraSize = (m, kd) => (kd === 'w' ? [m.w * 2.2, m.h * 2.2] : [m.w * 1.4, m.h * 1.4]);
+  /* cursedLogo(): the monogram's power, an SVG overlay drawn as ONE shape: the three letter paths filled together in one
+     group (one opacity for the whole, so where strokes cross nothing doubles), and a hot rim on the outer silhouette only
+     (a wide stroke masked off inside the letters, so no outline shows where one stroke crosses another). The gold monogram
+     under it (with its interlace shadows) is hidden while the scene plays, and put back on remove(). The aura is on the
+     canvas, so a colour change never re-renders an SVG blur. */
+  function cursedLogo() {
+    const NS = 'http://www.w3.org/2000/svg', host = typeof document !== 'undefined' && document.querySelector('.props'); if (!host) return null;
+    const el = (tag, at, p) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); p?.appendChild(e); return e; };
+    const ds = ['mN', 'mTs', 'mTb'].map(i => document.getElementById(i)?.getAttribute('d')).filter(Boolean);
+    const gold = [...(document.querySelector('.logo')?.children || [])].filter(e => e.tagName.toLowerCase() !== 'defs');
+    const was = gold.map(e => e.style.visibility); gold.forEach(e => { e.style.visibility = 'hidden'; });
+    const root = el('g', { class: 'fx-cursed' }, host);
+    root.innerHTML = `<defs><linearGradient id="cl-fill" gradientUnits="userSpaceOnUse" x1="0" y1="1120" x2="0" y2="-30"><stop/><stop/><stop/><stop/><stop/></linearGradient>
+      <mask id="cl-out" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1700" height="1500"><rect x="-200" y="-200" width="1700" height="1500" fill="#fff"/><g fill="#000">${ds.map(d => `<path d="${d}"/>`).join('')}</g></mask></defs>`;
+    const stops = [...root.querySelectorAll('linearGradient stop')], group = at => { const gp = el('g', at, root); ds.forEach(d => el('path', { d }, gp)); return gp; };
+    const rim = group({ fill: 'none', 'stroke-width': 13, 'stroke-linejoin': 'round', mask: 'url(#cl-out)' }), fill = group({ fill: 'url(#cl-fill)' });
+    const memo = new Map(), put = (e, k, v) => { let m = memo.get(e); if (!m) memo.set(e, (m = {})); if (m[k] !== v) { m[k] = v; e.setAttribute(k, v); } };
+    return {
+      set(t, col, f, amp) { // amp: the power right now, 0 resting, 1 on a beat, more on a drop
+        const a = clamp(amp, 0, 1), deep = sbyHex(sbyMix(col, [12, 0, 3], 0.8 - 0.35 * a)), band = sbyHex(sbyMix(col, [255, 255, 255], 0.12 + 0.45 * a)), base = sbyHex(sbyMix(col, [12, 0, 3], 0.45 - 0.2 * a));
+        put(fill, 'opacity', f.toFixed(2));
+        const b = (t * 0.45) % 1.5 - 0.25, off = [0, clamp(b - 0.14, 0, 1), clamp(b, 0, 1), clamp(b + 0.14, 0, 1), 1], cols = [base, deep, band, deep, deep];
+        stops.forEach((s, i) => { put(s, 'offset', off[i].toFixed(3)); put(s, 'stop-color', cols[i]); });
+        put(rim, 'stroke', sbyHex(sbyMix(col, [255, 255, 255], 0.35 + 0.4 * a))); put(rim, 'opacity', (f * clamp(0.5 + 0.5 * amp, 0, 1)).toFixed(2));
+      },
+      remove() { root.remove(); gold.forEach((e, i) => { e.style.visibility = was[i]; }); },
+    };
+  }
+  const SBY_PTS = { pts: [], done: false }; // points sampled along the letter outlines, shared by every run of the scene
+  def('shibuyaNight', (A, o) => {
+    const art = Art(A), sigil = cursedLogo(), bmp = {}, done = new Set(), auraDone = new Set();
+    let scrCv = null, tagHex = '', tagY = 0, tagT = 0, t = 0, fa = 0, jobs = [], tagNow = '', letterD = null, auraQ = null, auraS = '', pts = null, shake = [0, 0];
+    let lastBeat = -1, bt = -9, pulse = 0, flare = 0, flash = 0, kick = 0, charge = 0, ci = 0, cn = 0, from = SBY_E[0], cT = 9, cur = SBY_E[0], drops = o.drops ?? 0, ev = null;
+    const rain = Array.from({ length: 420 }, () => ({ u: Math.random() * 1.2 - 0.1, v: Math.random(), z: R(0.2, 1) })), splash = [];
+    const bokeh = Array.from({ length: 11 }, (_, i) => ({ u: i % 2 ? R(-0.02, 0.24) : R(0.76, 1.02), v: R(0.02, 0.98), r: R(36, 120), col: pick(['#ffb070', '#ff3a2a', '#ffe0c0', '#ff3a2a', 'P']), a: R(0.08, 0.2), du: R(-0.006, 0.006) }));
+    const tagOf = g => `${g.top | 0}x${g.W | 0}x${g.H | 0}`;
+    const cityArt = (k, g) => art('sby-' + k, g.W, g.H, cc => { // each layer out of focus (blurred once, as it is painted); the street darkened, so the monogram stands out
+      blurred(cc, (k === 'refl' ? 3 : 4.5) * g.K, q => (k === 'refl' ? paintSbyRefl(q, g) : k === 'lit' ? paintSbyLit(q, g) : paintSbyCity(q, g, k)));
+      if (k === 'base') { cc.fillStyle = 'rgba(0,0,0,0.5)'; cc.fillRect(0, 0, g.W, g.H); } }, tagOf(g));
+    const layer = (k, g) => (bmp[k]?.tag === tagNow ? bmp[k].b : done.has(k) ? cityArt(k, g) : bmp[k]?.b || null);
+    const auraArt = (m, hx, kd) => { const [aw, ah] = sbyAuraSize(m, kd), key = kd + hx + m.s.toFixed(4);
+      const img = art('sby-aura' + kd + hx, aw, ah, cc => paintSbyAura(cc, aw, ah, m.s, letterD, hx, kd === 'w' ? 300 : 80, kd === 'w' ? 90 : 20), m.s.toFixed(4)); auraDone.add(key); return img; };
+    const auraReady = (m, hx, kd) => auraDone.has(kd + hx + m.s.toFixed(4));
+    const TITLE_F = "italic 700 %px 'Chakra Petch', 'Dela Gothic One', sans-serif";
+    document.fonts?.load(TITLE_F.replace('%', 40), 'AFTER PARTY').catch(() => {});
+    const titleSize = g => [g.ch * 1.15, g.ch * 0.17];
+    const titleArt = (g, hx) => { const [w, h] = titleSize(g), ok = document.fonts?.check(TITLE_F.replace('%', 20), 'AFTER PARTY') ? '+f' : '';
+      return art('sby-title' + hx, w, h, cc => { const fs = g.ch * 0.0576, draw = q => { q.font = TITLE_F.replace('%', fs.toFixed(1)); q.letterSpacing = `${(fs * 0.16).toFixed(1)}px`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('AFTER PARTY', w / 2 + fs * 0.08, h / 2); };
+        blurred(cc, fs * 0.4, q => { q.fillStyle = hx; draw(q); }); cc.globalCompositeOperation = 'lighter'; blurred(cc, fs * 0.12, q => { q.fillStyle = hx; draw(q); }); // its glow
+        cc.globalCompositeOperation = 'source-over'; cc.fillStyle = lin(cc, 0, h / 2 - fs * 0.4, 0, h / 2 + fs * 0.4, ['#ffffff', [0.45, '#fff6f2'], sbyCss(sbyMix(rgbOf(hx), [255, 255, 255], 0.6))]); draw(cc); }, `${g.ch | 0}${ok}`); }; // white-hot, like the hashtag
+    const spr = (c, x, y, r, hx, a) => { if (!(r > 0.3) || !(a > 0.004)) return; const g0 = c.globalAlpha; c.globalAlpha = g0 * Math.min(1, a);
+      c.drawImage(art('sby-dot' + hx, 64, 64, cc => { cc.fillStyle = rad(cc, 32, 32, 0, 32, [rgba(hx, 1), [0.25, rgba(hx, 0.5)], [0.6, rgba(hx, 0.12)], rgba(hx, 0)]); cc.fillRect(0, 0, 64, 64); }), x - r, y - r, r * 2, r * 2); c.globalAlpha = g0; };
+    const bokehArt = hx => art('sby-bokeh' + hx, 128, 128, cc => { cc.fillStyle = rad(cc, 64, 64, 0, 64, [rgba(hx, 0.32), [0.78, rgba(hx, 0.5)], [0.9, rgba(hx, 0.75)], [0.97, rgba(hx, 0.2)], rgba(hx, 0)]); cc.fillRect(0, 0, 128, 128); });
+    const centre = (g, m) => [m ? m.cx : g.W / 2, m ? m.cy : g.top + g.ch * 0.45, m ? Math.max(m.w, m.h) : g.W * 0.3];
+    const onLetter = (m, g) => { if (pts && pts.length && m) { const [vx, vy] = pts[(Math.random() * pts.length) | 0], dx = vx - 615, dy = vy - 545, d = Math.hypot(dx, dy) || 1; return [m.X(vx), m.Y(vy), dx / d, dy / d]; }
+      const [cx, cy, sz] = centre(g, m), an = R(0, TAU); return [cx + Math.cos(an) * sz * 0.3, cy + Math.sin(an) * sz * 0.3, Math.cos(an), Math.sin(an)]; };
+    // every beat: a burst of power off the letters, bigger on the bar's first beat
+    const beatBurst = (g, m, s) => { const gpu = A.gpu, K = g.K; if (!gpu) return; const hx = sbyHex(cur), hot = sbyHex(sbyMix(cur, [255, 255, 255], 0.55));
+      for (let i = 0; i < 70 * s; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(80, 380) * K * s;
+        gpu.emit('glow', { x, y, vx: nx * sp, vy: ny * sp * 0.8 - 40 * K, drag: 2.4, life: R(0.3, 0.75), size: R(6, 18) * K * (0.6 + 0.4 * s), color: i % 3 ? hx : hot, intensity: 2.2 * fa }); }
+      for (let i = 0; i < 34 * s; i++) { const [x, y, nx] = onLetter(m, g), sz = R(28, 60) * K * s;
+        gpu.emit('fire', { x, y, vx: nx * R(30, 120) * K, vy: -R(150, 380) * K * s, gy: -60 * K, drag: 0.8, life: R(0.35, 0.6), size0: sz, size1: 8 * K, color: hx, intensity: 2 * fa }); }
+      if (s >= 1) for (let i = 0; i < 40; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(300, 900) * K;
+        gpu.emit('spark', { x, y, vx: nx * sp, vy: ny * sp * 0.8, gy: 160 * K, drag: 1.6, life: R(0.25, 0.6), size: 1.6 * K, color: pick([hot, '#ffffff']), intensity: 3 * fa }); } };
+    // the blast: the power bursts out of the letters
+    const blastFx = (g, m) => { const gpu = A.gpu, K = g.K, [cx, cy, sz] = centre(g, m), col = SBY_E[ci], hx = sbyHex(col), hot = sbyHex(sbyMix(col, [255, 255, 255], 0.6)); if (!gpu) return;
+      for (let i = 0; i < 320; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(250, 1400) * K;
+        gpu.emit('spark', { x, y, vx: nx * sp, vy: ny * sp * 0.8, gy: 120 * K, drag: 1.2, life: R(0.4, 1.2), size: 2 * K, color: pick([hot, '#ffffff', hx]), intensity: 3.2 * fa }); }
+      for (let i = 0; i < 140; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(80, 700) * K;
+        gpu.emit('glow', { x, y, vx: nx * sp, vy: ny * sp * 0.8, drag: 1.6, life: R(0.5, 1.3), size: R(10, 34) * K, color: i % 3 ? hx : hot, intensity: 2.4 * fa }); }
+      for (let i = 0; i < 90; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(100, 500) * K;
+        gpu.emit('fire', { x, y, vx: nx * sp, vy: ny * sp * 0.8, gy: -60 * K, drag: 1.4, life: R(0.5, 0.9), size0: R(60, 130) * K, size1: R(20, 40) * K, color: hx, intensity: 2.2 * fa }); }
+      for (let i = 0; i < 70; i++) gpu.emit('fire', { x: cx + R(-0.2, 0.2) * sz, y: cy + R(-0.1, 0.1) * sz, vx: R(-60, 60) * K, vy: -R(400, 1000) * K, drag: 1, life: R(0.5, 1), size0: R(50, 110) * K, size1: R(10, 30) * K, color: pick([hx, hot]), intensity: 2.4 * fa });
+      for (let i = 0; i < 180; i++) { const an = R(0, TAU), sp = R(900, 1400) * K; // the shockwave: a ring of light racing out
+        gpu.emit('glow', { x: cx + Math.cos(an) * sz * 0.3, y: cy + Math.sin(an) * sz * 0.25, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * 0.62, drag: 1.5, life: R(0.5, 0.8), size: R(16, 34) * K, color: i % 2 ? hx : hot, intensity: 1.8 * fa }); }
+      for (let i = 0; i < 40; i++) { const an = R(0, TAU); gpu.emit('smoke', { x: cx + Math.cos(an) * sz * 0.45, y: cy + Math.sin(an) * sz * 0.35, vx: Math.cos(an) * R(200, 420) * K, vy: Math.sin(an) * R(140, 300) * K, drag: 1.3, turb: 20 * K, life: R(1.4, 2.4), size0: 60 * K, size1: R(200, 300) * K, color: '#140306' }); } };
+    // eight blades on the eighth notes; the last two cross in an X through the monogram
+    const makeSlashes = (g, m) => { const W = g.W, Y = v => g.top + v * g.ch, [cx, cy] = centre(g, m), out = [];
+      for (let i = 0; i < 8; i++) { let ang, mx, my, L = R(0.9, 1.3) * W;
+        if (i >= 6) { ang = (i === 6 ? 1 : -1) * R(0.5, 0.7); mx = cx; my = cy; L = W * 1.4; }
+        else { ang = (Math.random() < 0.5 ? 1 : -1) * R(0.1, 0.9) + (Math.random() < 0.15 ? Math.PI / 2 : 0); mx = R(0.12, 0.88) * W; my = Y(R(0.12, 0.88)); }
+        out.push({ t0: i * SBY_BEAT / 2, hit: false, x0: mx - Math.cos(ang) * L / 2, y0: my - Math.sin(ang) * L / 2, x1: mx + Math.cos(ang) * L / 2, y1: my + Math.sin(ang) * L / 2 }); }
+      return out; };
+    const slashFx = (g, s) => { kick = Math.max(kick, 0.8); A.glitch?.(0.12); const gpu = A.gpu, K = g.K; if (!gpu) return;
+      const dx = s.x1 - s.x0, dy = s.y1 - s.y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+      const at = () => { for (let k = 0; k < 4; k++) { const u = Math.random(), x = s.x0 + dx * u, y = s.y0 + dy * u; if (x > -20 && x < g.W + 20 && y > g.top - 20 && y < g.top + g.ch + 20) return [x, y]; } return [s.x0 + dx / 2, s.y0 + dy / 2]; };
+      for (let i = 0; i < 44; i++) { const [x, y] = at(); gpu.emit('glow', { x, y, vx: nx * R(-50, 50) * K, vy: ny * R(-50, 50) * K, drag: 3, life: R(0.2, 0.45), size: R(20, 46) * K, color: pick(['#ff2a1a', '#ff5a3a', '#ffd0c0']), intensity: 2.3 * fa }); }
+      for (let i = 0; i < 70; i++) { const [x, y] = at(), sd = Math.random() < 0.5 ? 1 : -1, sp = R(120, 700) * K;
+        gpu.emit('spark', { x, y, vx: nx * sp * sd + dx / L * R(-160, 160) * K, vy: ny * sp * sd, gy: 420 * K, drag: 1.1, life: R(0.3, 0.9), size: 1.7 * K, color: pick(['#ffffff', '#ffd8c0', '#ff6a3a', '#ff3a2a']), intensity: 3.2 * fa }); }
+      for (let i = 0; i < 36; i++) { const [x, y] = at(), sd = Math.random() < 0.5 ? 1 : -1, sp = R(60, 300) * K; // chips of the city, cut loose
+        gpu.emit('smoke', { x, y, vx: nx * sp * sd + R(-40, 40) * K, vy: ny * sp * sd - R(40, 160) * K, gy: 620 * K, drag: 0.5, life: R(0.7, 1.3), size0: R(3, 8) * K, size1: R(2, 5) * K, color: pick(['#050203', '#0c0506', '#1a0a0a']) }); }
+      for (let i = 0; i < 14; i++) { const [x, y] = at(); gpu.emit('smoke', { x, y, vx: nx * R(-60, 60) * K, vy: -R(10, 50) * K, drag: 0.6, turb: 14 * K, life: R(1.2, 2), size0: R(20, 40) * K, size1: R(90, 160) * K, color: pick(['#2a1012', '#3a1416']) }); }
+      for (let i = 0; i < 20; i++) { const [x, y] = at(); gpu.emit('glow', { x, y, vx: R(-30, 30) * K, vy: -R(30, 110) * K, drag: 0.3, life: R(1, 2.2), size: R(2, 5) * K, color: pick(['#ff6a2a', '#ffb070', '#ff3a1a']), intensity: 1.6 * fa }); } };
+    const xBurst = (g, m) => { const gpu = A.gpu, K = g.K, [cx, cy] = centre(g, m); kick = 1; flare = Math.max(flare, 0.8); flash = Math.max(flash, 0.5); A.glitch?.(0.25); if (!gpu) return;
+      for (let i = 0; i < 200; i++) { const an = R(0, TAU), sp = R(200, 1200) * K; gpu.emit(i % 3 ? 'spark' : 'glow', { x: cx, y: cy, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * 0.75, gy: 100 * K, drag: 1.4, life: R(0.4, 1), size: (i % 3 ? 1.8 : R(8, 20)) * K, color: pick(['#ffffff', '#ff3a2a', '#ffd0c0']), intensity: 3 * fa }); } };
+    // the dark spark: a blink of black on the hit, then black lightning in red halos crackling off the letters; a second hit half a beat later
+    const makeArcs = (g, m, env) => { const [, , sz] = centre(g, m), out = [], n = Math.round(3 + 7 * env);
+      for (let i = 0; i < n; i++) { const [x, y, nx, ny] = onLetter(m, g), an = Math.atan2(ny, nx) + R(-0.6, 0.6), L = sz * R(0.25, 0.75) * (0.5 + 0.8 * env);
+        const p = boltPts(x, y, x + Math.cos(an) * L, y + Math.sin(an) * L * 0.8, 0.22, 5); out.push(p);
+        if (Math.random() < 0.6) { const [bx, by] = p[(p.length * R(0.3, 0.6)) | 0], ba = an + R(-1, 1); out.push(boltPts(bx, by, bx + Math.cos(ba) * L * 0.4, by + Math.sin(ba) * L * 0.4, 0.3, 4)); } }
+      return out; };
+    const flashHit = (g, m, n) => { kick = 1; flare = Math.max(flare, 0.9); pulse = 1; A.glitch?.(n ? 0.15 : 0.25); const gpu = A.gpu, K = g.K, [cx, cy, sz] = centre(g, m); if (!gpu) return; const s = n ? 0.7 : 1;
+      for (let i = 0; i < 170 * s; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(300, 1500) * K;
+        gpu.emit('spark', { x, y, vx: nx * sp, vy: ny * sp * 0.8, gy: 140 * K, drag: 1.5, life: R(0.25, 0.8), size: 1.9 * K, color: pick(['#ffffff', '#ff2a1a', '#ff6a4a', '#ff2a1a']), intensity: 3.4 * fa }); }
+      for (let i = 0; i < 90 * s; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(250, 1100) * K; // black chips, flung out
+        gpu.emit('smoke', { x, y, vx: nx * sp, vy: ny * sp * 0.8, gy: 300 * K, drag: 1.4, life: R(0.5, 1.1), size0: R(3, 9) * K, size1: R(2, 4) * K, color: pick(['#000000', '#080102', '#140305']) }); }
+      for (let i = 0; i < 60 * s; i++) { const [x, y, nx, ny] = onLetter(m, g), sp = R(60, 500) * K;
+        gpu.emit('glow', { x, y, vx: nx * sp, vy: ny * sp * 0.8, drag: 2, life: R(0.3, 0.7), size: R(10, 28) * K, color: i % 4 ? '#ff1a0a' : '#ffd0c0', intensity: 2.6 * fa }); }
+      for (let i = 0; i < 24 * s; i++) { const an = R(0, TAU); gpu.emit('smoke', { x: cx + Math.cos(an) * sz * 0.4, y: cy + Math.sin(an) * sz * 0.3, vx: Math.cos(an) * R(150, 360) * K, vy: Math.sin(an) * R(100, 260) * K, drag: 1.3, turb: 18 * K, life: R(1, 1.8), size0: 50 * K, size1: R(160, 240) * K, color: '#0a0103' }); } };
+    const drop = (g, m, kind) => { from = cur; ci = kind === 'flash' ? 0 : 1 + (cn++ % 3); if (kind === 'flash') from = cur = SBY_E[0]; /* a cut, not a blend: red on the hit */ cT = 0; // the dark spark is always crimson; the other drops take blue, violet and ember in turn
+      pulse = 1; flare = 1; kick = 1; flash = kind === 'blast' ? 1 : kind === 'slash' ? 0.45 : 0; A.glitch?.(kind === 'blast' ? 0.35 : 0.15);
+      if (kind === 'blast') { ev = { kind, age: 0, dur: 1.6 }; blastFx(g, m); }
+      else if (kind === 'flash') ev = { kind, age: 0, dur: 1.9, hits: [0, SBY_BEAT / 2], n: 0, last: 0, reroll: 0, arcs: [] };
+      else ev = { kind, age: 0, dur: 3.4, items: makeSlashes(g, m), xHit: false }; };
+    if (import.meta.env?.DEV) window.__sby = { drop(k) { const g = G(A); drop(g, logoMap(), k || 'blast'); }, get state() { return { bt: +bt.toFixed(2), charge: +charge.toFixed(2), ev: ev && ev.kind, col: ci }; } }; // drop('blast' | 'slash' | 'flash')
+    return {
+      update(dt) {
+        t += dt; const g = G(A), K = g.K, gpu = A.gpu, f = (fa = this.fa), m = logoMap(), [cx, cy, sz] = centre(g, m), tag = tagOf(g);
+        // the city: a layer a frame, each turned into an ImageBitmap (a plain canvas this big is re-uploaded every frame)
+        if (tag !== tagNow) { tagNow = tag; done.clear(); // the old layers (bitmaps) stay up, stretched, until the new ones are ready
+          jobs = ['base', 'lit', 'refl'].flatMap(k => [() => { cityArt(k, g); done.add(k); }, () => globalThis.createImageBitmap?.(cityArt(k, g)).then(b => { if (tagNow === tag) { bmp[k]?.b.close?.(); bmp[k] = { b, tag }; } else b.close?.(); })]); }
+        else if (jobs.length) jobs.shift()();
+        // the aura in every colour, one image a frame
+        if (!letterD) { const ds = ['mN', 'mTs', 'mTb'].map(i => document.getElementById(i)?.getAttribute('d')).filter(Boolean); if (ds.length) letterD = ds; }
+        if (letterD && m && m.s.toFixed(4) !== auraS) { auraS = m.s.toFixed(4); auraQ = SBY_E.flatMap(col => [[col, 't'], [col, 'w']]); } // again at each new size
+        if (auraQ?.length && m && t > 0.3 && !jobs.length) { const [col, kd] = auraQ.shift(); auraArt(m, sbyHex(col), kd); }
+        // points along the letters, for the flames: getPointAtLength is slow on these long paths, so 40 a frame, kept for next time
+        if (!pts && SBY_PTS.done) pts = SBY_PTS.pts;
+        else if (!pts) { const Q = SBY_PTS; if (!Q.paths) { Q.paths = ['mN', 'mTs', 'mTb'].map(i => document.getElementById(i)).filter(p => p?.getTotalLength).map(p => [p, p.getTotalLength()]); Q.i = 0; Q.s = 0; Q.pts = []; }
+          for (let n = 0; n < 40 && Q.i < Q.paths.length; n++) { const [p, L] = Q.paths[Q.i], q = p.getPointAtLength(Q.s); Q.pts.push([q.x, q.y]); if ((Q.s += 6) >= L) { Q.i++; Q.s = 0; } }
+          if (!Q.paths.length) Q.paths = null; else if (Q.i >= Q.paths.length) { Q.done = true; Q.paths = null; pts = Q.pts; } }
+        // the beat
+        bt = (t - SBY_T0) / SBY_BEAT; const beat = Math.floor(bt), pb = ((beat % 16) + 16) % 16;
+        pulse *= Math.exp(-7 * dt); flare *= Math.exp(-2.2 * dt); flash *= Math.exp(-9 * dt); kick = Math.max(0, kick - dt * 3.5);
+        charge = beat >= 0 && pb >= 12 && !this.ending ? sm(12, 16, ((bt % 16) + 16) % 16) : 0;
+        if (beat > lastBeat) { lastBeat = beat;
+          if (beat >= 0 && f > 0.5) { const down = pb % 4 === 0; pulse = down ? 1 : 0.6;
+            if (pb === 0 && beat >= 16 && !this.ending) drop(g, m, ['blast', 'slash', 'flash'][drops++ % 3]); else beatBurst(g, m, down ? 1 : 0.55); } }
+        cT += dt; cur = sbyMix(from, SBY_E[ci], sm(0, 0.5, cT));
+        if (ev) { ev.age += dt;
+          if (ev.kind === 'slash') { for (const s of ev.items) if (!s.hit && ev.age >= s.t0) { s.hit = true; slashFx(g, s); } if (!ev.xHit && ev.age >= 4 * SBY_BEAT) { ev.xHit = true; xBurst(g, m); } }
+          if (ev.kind === 'flash') { while (ev.n < ev.hits.length && ev.age >= ev.hits[ev.n]) { ev.last = ev.hits[ev.n]; flashHit(g, m, ev.n++); ev.reroll = 0; }
+            if ((ev.reroll -= dt) <= 0) { ev.reroll = 0.045; ev.arcs = makeArcs(g, m, Math.exp(-(ev.age - ev.last) * 4.5)); } } // re-struck every 45 ms: it crackles
+          if (ev.age >= ev.dur) ev = null; }
+        const amp = Math.max(kick * kick, 0.14 * charge); shake = amp > 0.01 ? [(Math.random() - 0.5) * 16 * K * amp, (Math.random() - 0.5) * 11 * K * amp] : [0, 0];
+        sigil?.set(t, cur, f, 0.25 + 0.5 * pulse + 0.6 * charge + 0.7 * flare);
+        { const hx = sbyHex(cur); if (hx !== tagHex) { tagHex = hx; const el = document.querySelector('.hashtag'), tx = el?.querySelector('.tag-text'); // the hashtag (and its side blades, styles.css .sby-tag) glow in the power's colour
+          if (el) { el.classList.add('sby-tag'); el.style.setProperty('--sby-pw', hx); el.style.setProperty('--sby-tint', sbyHex(sbyMix(cur, [255, 255, 255], 0.6))); }
+          if (tx) tx.style.paddingInline = '0.15em'; /* room for the italic's slant: the gradient fill stops at the box */ } }
+        // rain and splashes
+        if ((tagT -= dt) <= 0) { tagT = 0.5; const r = document.querySelector('.hashtag')?.getBoundingClientRect(); if (r?.height) tagY = r.bottom; } // where the hashtag sits, for the title under it
+        const vy = sbyCam(g).vy;
+        for (const d of rain) { d.v += dt * (1.1 + 1.3 * d.z); d.u += dt * 0.08 * d.z; if (d.v > 1.02) { if (d.z > 0.45 && splash.length < 50 && Math.random() < 0.6) splash.push({ x: Math.random(), y: R(vy + 20 * K, g.H), age: 0 }); d.v -= 1.05; d.u = Math.random() * 1.2 - 0.1; } }
+        for (const s of splash) s.age += dt; for (let i = splash.length - 1; i >= 0; i--) if (splash[i].age > 0.35) splash.splice(i, 1);
+        for (const b of bokeh) { b.u += b.du * dt; if (b.u > 1.08) b.u = -0.08; else if (b.u < -0.08) b.u = 1.08; }
+        if (!gpu) return;
+        const hex = sbyHex(cur);
+        // the charge: power drawn in from all round, spiralling into the letters
+        if (charge > 0 && m) { const n = Math.floor(dt * 180 * charge + Math.random());
+          for (let i = 0; i < n; i++) { const an = R(0, TAU), rr = sz * R(0.75, 1.35), x = cx + Math.cos(an) * rr, y = cy + Math.sin(an) * rr * 0.7, life = R(0.45, 0.7);
+            gpu.emit('glow', { x, y, vx: (cx - x) / life - Math.sin(an) * 120 * K, vy: (cy - y) / life + Math.cos(an) * 84 * K, life, size: R(4, 12) * K, color: hex, intensity: (1.4 + charge) * f }); } }
+        // red-black mist creeping low over the street
+        if (Math.random() < dt * 5) gpu.emit('smoke', { x: R(-0.05, 1.05) * g.W, y: R(vy, g.H), vx: R(-25, 25) * K, vy: -R(2, 12) * K, drag: 0.1, turb: 18 * K, life: R(4, 7), size0: R(60, 110) * K, size1: R(180, 280) * K, color: pick(['#2a0508', '#1a0306', '#3a070c']) });
+        // motes of power circling the monogram
+        if (m && Math.random() < dt * (22 + 50 * charge + 30 * pulse)) { const an = R(0, TAU), rr = sz * R(0.7, 1.1), sp = R(60, 140) * K;
+          gpu.emit('glow', { x: cx + Math.cos(an) * rr, y: cy + Math.sin(an) * rr * 0.55, vx: -Math.sin(an) * sp - Math.cos(an) * 20 * K, vy: Math.cos(an) * sp * 0.55 - Math.sin(an) * 12 * K, drag: 0.4, life: R(1, 2), size: R(3, 7) * K, color: hex, intensity: 1.8 * f }); }
+        // embers drifting up through the rain
+        if (Math.random() < dt * 14) gpu.emit('glow', { x: R(0, g.W), y: R(vy, g.H), vx: R(-10, 10) * K, vy: -R(20, 50) * K, life: R(2.5, 5), size: R(2, 5) * K, color: Math.random() < 0.4 ? hex : pick(['#ff3a1a', '#ff6a2a', '#ffb070']), intensity: 1.1 * f });
+        // flames licking up off the letters, hotter on the beat and in the charge; now and then a tongue of black smoke
+        if (pts && m) { const heat = pulse + 1.2 * charge + flare, n = Math.floor(dt * (150 + 260 * heat) + Math.random());
+          for (let i = 0; i < n; i++) { const [vx, vy2] = pts[(Math.random() * pts.length) | 0], s = R(14, 30) * K * (1 + 0.35 * heat);
+            gpu.emit('fire', { x: m.X(vx), y: m.Y(vy2), vx: R(-12, 12) * K, vy: -R(90, 210) * K * (1 + 0.5 * heat), gy: -80 * K, drag: 0.5, life: R(0.45, 0.85), size0: s, size1: s * 0.2, color: hex, intensity: (1.5 + 0.6 * heat) * f }); }
+          if (Math.random() < dt * 12) { const [vx, vy2] = pts[(Math.random() * pts.length) | 0]; gpu.emit('smoke', { x: m.X(vx), y: m.Y(vy2), vx: R(-8, 8) * K, vy: -R(30, 60) * K, drag: 0.3, turb: 10 * K, life: R(1.2, 2), size0: 22 * K, size1: 80 * K, color: '#120306' }); } }
+      },
+      draw() { this.paint(this.fa); },
+      paint(f) {
+        const g = G(A), c = pen(A), K = g.K, cam = sbyCam(g), P = cam.P, m = logoMap(), [cx, cy, sz] = centre(g, m), hex = sbyHex(cur);
+        const base = layer('base', g), lit = layer('lit', g), refl = layer('refl', g);
+        const pw = clamp(0.9 + 0.14 * pulse - 0.5 * charge + 0.3 * flash, 0, 1.3); // the city's lights breathe on the beat, drained by the charge
+        const shook = !!(shake[0] || shake[1]); if (shook) { c.save(); c.translate(g.W / 2 + shake[0], g.H / 2 + shake[1]); c.scale(1.012, 1.012); c.translate(-g.W / 2, -g.H / 2); }
+        c.globalAlpha = f; if (base) c.drawImage(base, 0, 0, g.W, g.H); else { c.fillStyle = '#000'; c.fillRect(0, 0, g.W, g.H); }
+        // the big screen over the end of the street: waves of power, 祝, a pulse on the beat, the couple's names; a bar each
+        { const a = P(-9, 40, SBY_ZE), b = P(9, 22, SBY_ZE), sx = a[0], sy = a[1], sw = b[0] - a[0], sh = b[1] - a[1], ph = bt < 0 ? 3 : Math.floor(bt / 4) % 4, scr = sbyMix(cur, [255, 255, 255], 0.15);
+          const w = Math.max(8, Math.ceil(sw / 5)), h = Math.max(8, Math.ceil(sh / 5)); if (!scrCv) scrCv = document.createElement('canvas'); if (scrCv.width !== w || scrCv.height !== h) { scrCv.width = w; scrCv.height = h; }
+          const q = scrCv.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.fillStyle = '#070103'; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'lighter';
+          if (ph === 0) for (let i = 0; i < 5; i++) { const yy = h * ((t * 0.35 + i / 5) % 1) - h * 0.1; q.fillStyle = lin(q, 0, yy - h * 0.14, 0, yy + h * 0.14, ['rgba(0,0,0,0)', sbyCss(scr, 0.75), 'rgba(0,0,0,0)']); q.fillRect(0, yy - h * 0.14, w, h * 0.28); }
+          else if (ph === 1) { q.fillStyle = sbyCss(scr); q.font = `700 ${h * 0.78}px ${SBY_JP}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('祝', w / 2, h * 0.53); }
+          else if (ph === 2) { q.fillStyle = rad(q, w / 2, h / 2, 0, w * (0.25 + 0.5 * pulse) + 1, ['rgba(255,255,255,0.9)', sbyCss(scr, 0.8), sbyCss(scr, 0.05)]); q.fillRect(0, 0, w, h); }
+          else { q.fillStyle = sbyCss(scr); const fnt = px => `900 ${px}px 'Dela Gothic One', 'Arial Black', sans-serif`; q.font = fnt(100); const fs = Math.min(h * 0.3, 100 * w * 0.84 / q.measureText('MEEN × MI').width); q.font = fnt(fs); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('MEEN × MI', w / 2, h / 2); }
+          if (flash > 0.03) { q.globalAlpha = flash; q.fillStyle = '#ffffff'; q.fillRect(0, 0, w, h); }
+          c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * SBY_DIM * (0.8 + 0.2 * pulse) * Math.min(1, pw); c.drawImage(scrCv, sx - 2 * K, sy - 2 * K, sw + 4 * K, sh + 4 * K);
+          c.restore();
+          // its light: a halo, and its reflection down the wet road, broken by ripples
+          c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * SBY_DIM * Math.min(1, pw); glow(c, sx + sw / 2, sy + sh / 2, sw * 1.2, sbyHex(scr), 0.22 + 0.15 * pulse);
+          const r0 = cam.vy + 1.5 * cam.F * (1.7 + 22) / SBY_ZE, r1 = cam.vy + 1.5 * cam.F * (1.7 + 40) / SBY_ZE, n = 16;
+          for (let i = 0; i < n; i++) { const y0 = r0 + (r1 - r0) * i / n, wob = 0.5 + 0.5 * Math.sin(i * 2.3 + t * 3.1); c.globalAlpha = f * SBY_DIM * Math.min(1, pw) * (0.08 + 0.12 * wob) * (1 - i / n * 0.5); c.fillStyle = sbyCss(scr); c.fillRect(sx + sw * 0.04 * Math.sin(i * 1.7 + t * 2), y0, sw, (r1 - r0) / n * 0.7); } }
+        // the city's lights and their reflections
+        c.globalCompositeOperation = 'lighter';
+        if (lit) { c.globalAlpha = f * SBY_DIM * pw; c.drawImage(lit, 0, 0, g.W, g.H); }
+        if (refl) { c.globalAlpha = f * SBY_DIM * Math.min(1, pw) * 0.9; c.drawImage(refl, 0, 0, g.W, g.H); }
+        // the billboards pulse on the beat
+        { const quad = (p, q, r, s) => { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.lineTo(s[0], s[1]); c.closePath(); };
+          for (const b of sbyWorld().B) if (b.bill) { const X = b.side * 15, q = b.bill; quad(P(X, q.y0, q.za), P(X, q.y0 + 7, q.za), P(X, q.y0 + 7, q.zb), P(X, q.y0, q.zb));
+            c.globalAlpha = f * SBY_DIM * 0.6 * (0.1 + 0.4 * pulse * (0.5 + 0.5 * Math.sin(q.ph + lastBeat * 1.3))) * (1 - 0.8 * sbyFog(q.za)); c.fillStyle = sbyCss(sbyMix(q.col, cur, 0.4)); c.fill(); } }
+        // rain behind, splashes
+        const drawRain = near => { c.beginPath(); for (const r of rain) { if ((r.z > 0.7) !== near) continue; const x = r.u * g.W, y = g.top + r.v * g.ch, L = (10 + 26 * r.z) * K; c.moveTo(x, y); c.lineTo(x - L * 0.12, y - L); }
+          c.globalCompositeOperation = 'lighter'; c.strokeStyle = near ? 'rgba(255,180,170,0.3)' : 'rgba(255,130,120,0.16)'; c.lineWidth = (near ? 1.4 : 0.9) * K; c.globalAlpha = f * (0.5 + 0.5 * Math.min(1, pw)); c.stroke(); };
+        drawRain(false);
+        c.strokeStyle = 'rgba(255,150,140,0.55)'; c.lineWidth = 1 * K; c.beginPath();
+        for (const s of splash) { const d = (s.y - cam.vy) / (g.H - cam.vy), r = (2 + s.age * 40) * K * d, x = s.x * g.W; c.moveTo(x + r, s.y); c.ellipse(x, s.y, r, r * 0.25, 0, 0, TAU); } c.globalAlpha = f * 0.6; c.stroke();
+        { const hy = m ? m.Y(1060) + 0.06 * g.ch : cy + sz * 0.6; c.globalCompositeOperation = 'source-over'; c.globalAlpha = f * 0.5; // a soft shade behind the monogram and the hashtag
+          c.save(); c.translate(cx, (cy + hy) / 2); c.scale(1, 0.62); c.fillStyle = rad(c, 0, 0, 0, sz * 0.95, ['rgba(0,0,0,0.85)', [0.55, 'rgba(0,0,0,0.5)'], 'rgba(0,0,0,0)']); c.fillRect(-sz, -sz, sz * 2, sz * 2); c.restore(); }
+        if (charge > 0) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = f * 0.32 * charge; c.fillStyle = '#000'; c.fillRect(0, 0, g.W, g.H); }
+        // the slashes: a white-hot cut sweeps across; the city on either side slides apart along it over a black gap with molten edges
+        if (ev?.kind === 'slash') { const a0 = ev.age;
+          c.globalCompositeOperation = 'multiply'; c.globalAlpha = f * 0.35 * sm(0, 0.1, a0) * (1 - sm(ev.dur - 0.8, ev.dur, a0)); c.fillStyle = '#ff3a2a'; c.fillRect(0, 0, g.W, g.H);
+          for (const s of ev.items) { const a = a0 - s.t0; if (a < 0 || a > 1.25) continue;
+            const dx = s.x1 - s.x0, dy = s.y1 - s.y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+            const drawn = sm(0, 0.06, a), open = sm(0.03, 0.18, a) * (1 - sm(0.55, 1.2, a)), heat = 1 - sm(0.05, 0.9, a), gap = open * 7 * K, sh = open * 16 * K, band = 90 * K;
+            if (open > 0.01) {
+              for (const sd of [1, -1]) { const ox = nx * sd * gap, oy = ny * sd * gap; c.save(); c.beginPath();
+                c.moveTo(s.x0 + ox, s.y0 + oy); c.lineTo(s.x1 + ox, s.y1 + oy); c.lineTo(s.x1 + nx * sd * band, s.y1 + ny * sd * band); c.lineTo(s.x0 + nx * sd * band, s.y0 + ny * sd * band); c.closePath(); c.clip();
+                const tx = ux * sh * sd + ox, ty = uy * sh * sd + oy;
+                c.globalCompositeOperation = 'source-over'; c.globalAlpha = f; if (base) c.drawImage(base, tx, ty, g.W, g.H);
+                c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * SBY_DIM * Math.min(1, pw); if (lit) c.drawImage(lit, tx, ty, g.W, g.H); if (refl) c.drawImage(refl, tx, ty, g.W, g.H);
+                c.restore(); }
+              c.beginPath(); c.moveTo(s.x0, s.y0); c.lineTo(s.x1, s.y1); c.globalCompositeOperation = 'source-over'; c.globalAlpha = f; c.strokeStyle = '#000'; c.lineWidth = gap * 2; c.stroke();
+              const ec = heat > 0.5 ? sbyMix([255, 120, 40], [255, 248, 236], (heat - 0.5) * 2) : sbyMix([150, 10, 10], [255, 120, 40], heat * 2);
+              c.globalCompositeOperation = 'lighter';
+              for (const sd of [1, -1]) { c.beginPath(); c.moveTo(s.x0 + nx * sd * gap, s.y0 + ny * sd * gap); c.lineTo(s.x1 + nx * sd * gap, s.y1 + ny * sd * gap);
+                c.globalAlpha = f * open * 0.3; c.strokeStyle = sbyCss(ec); c.lineWidth = 10 * K; c.stroke(); c.globalAlpha = f * open; c.lineWidth = 2 * K; c.stroke(); } }
+            const fade = 1 - sm(0.12, 0.6, a);
+            if (fade > 0) { c.beginPath(); c.moveTo(s.x0, s.y0); c.lineTo(s.x0 + dx * drawn, s.y0 + dy * drawn); c.globalCompositeOperation = 'lighter';
+              c.globalAlpha = f * fade * 0.16; c.strokeStyle = '#ff2a1a'; c.lineWidth = 50 * K; c.stroke(); c.globalAlpha = f * fade * 0.45; c.lineWidth = 14 * K; c.stroke();
+              c.globalAlpha = f * fade; c.strokeStyle = '#fff6f0'; c.lineWidth = 2.6 * K; c.stroke();
+              if (drawn < 1) { c.globalAlpha = f; spr(c, s.x0 + dx * drawn, s.y0 + dy * drawn, 46 * K, '#ffe8e0', 1); } } } }
+        // the aura: pressure behind the letters, then the wide aura and the tight one, each in the old colour and the new, mixed by adding them
+        if (m && letterD) { const w = sm(0, 0.5, cT), amp = f * clamp(0.45 + 0.45 * pulse + 0.7 * charge + 0.6 * flare + 0.06 * Math.sin(t * 2.3), 0, 1.8);
+          c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1;
+          glow(c, cx, cy, sz * (0.85 + 0.25 * pulse + 0.35 * charge), hex, clamp(0.16 + 0.22 * pulse + 0.35 * charge + 0.4 * flare, 0, 1) * f);
+          for (const [col, x] of [[from, 1 - w], [SBY_E[ci], w]]) { const hx = sbyHex(col); if (x < 0.01) continue;
+            for (const kd of ['w', 't']) { if (!auraReady(m, hx, kd)) continue; const img = auraArt(m, hx, kd), [aw, ah] = sbyAuraSize(m, kd), sc = kd === 'w' ? 1 + 0.05 * pulse + 0.1 * charge + 0.08 * flare : 1, a = amp * x * (kd === 'w' ? 0.75 : 1);
+              for (let k = a; k > 0.01; k -= 1) { c.globalAlpha = Math.min(1, k); c.drawImage(img, m.cx - aw * sc / 2, m.cy - ah * sc / 2, aw * sc, ah * sc); } } } }
+        // the blast: a soft shockwave racing out, a white-hot core
+        if (ev?.kind === 'blast') { const a = ev.age, p = sm(0, 0.9, a), col = SBY_E[ci];
+          c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * (1 - sm(0, 0.7, a)); glow(c, cx, cy, sz * (0.4 + 0.9 * p), '#ffffff', 0.3); glow(c, cx, cy, sz * (0.9 + 2.2 * p), sbyHex(col), 0.5); }
+        // the dark spark: a blink of black on each hit (the logo and hashtag, above the canvas, stay lit), a red flare after it, and the black arcs in their red halos
+        if (ev?.kind === 'flash') { const a = ev.age, since = a - ev.last, env = Math.exp(-since * 4.5) * (1 - sm(ev.dur - 0.5, ev.dur, a));
+          if (since < 0.075) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = f * 0.9; c.fillStyle = '#000'; c.fillRect(0, 0, g.W, g.H); }
+          else if (since < 0.3) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * 0.26 * (1 - sm(0.075, 0.3, since)); c.fillStyle = '#ff1a0a'; c.fillRect(0, 0, g.W, g.H); }
+          if (ev.arcs.length && env > 0.02) { c.beginPath(); for (const p of ev.arcs) { c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); }
+            c.lineCap = 'round'; c.lineJoin = 'round'; c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff1408';
+            c.globalAlpha = f * 0.22 * env; c.lineWidth = 16 * K; c.stroke(); c.globalAlpha = f * 0.8 * env; c.lineWidth = 5 * K; c.stroke();
+            c.globalCompositeOperation = 'source-over'; c.globalAlpha = f * Math.min(1, env * 1.6); c.strokeStyle = '#000'; c.lineWidth = 2 * K; c.stroke(); c.lineCap = 'butt'; c.lineJoin = 'miter'; } }
+        if (flash > 0.02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * flash * 0.3; c.fillStyle = sbyCss(sbyMix(cur, [255, 255, 255], 0.55)); c.fillRect(0, 0, g.W, g.H); }
+        // the title under the hashtag: AFTER PARTY, large, in the hashtag's italic, glowing in the power's colour, breathing on the beat
+        if (tagY) { const img = titleArt(g, hex), [tw, th] = titleSize(g); c.globalCompositeOperation = 'source-over'; c.globalAlpha = f * clamp(0.78 + 0.22 * pulse + 0.2 * flare, 0, 1);
+          c.drawImage(img, g.W / 2 - tw / 2, tagY + 0.05 * g.ch - th / 2, tw, th); }
+        drawRain(true);
+        // lights out of focus, close to the lens
+        c.globalCompositeOperation = 'lighter';
+        for (const b of bokeh) { const r = b.r * K * (1 + 0.12 * pulse); c.globalAlpha = f * b.a * (0.8 + 0.6 * pulse); c.drawImage(bokehArt(b.col === 'P' ? hex : b.col), b.u * g.W - r, g.top + b.v * g.ch - r, 2 * r, 2 * r); }
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+        if (shook) c.restore();
+      },
+      dispose() { sigil?.remove(); const el = document.querySelector('.hashtag'), tx = el?.querySelector('.tag-text'); if (tx) tx.style.paddingInline = '';
+        if (el) { el.classList.remove('sby-tag'); el.style.removeProperty('--sby-pw'); el.style.removeProperty('--sby-tint'); } if (import.meta.env?.DEV) delete window.__sby; },
     };
   });
 

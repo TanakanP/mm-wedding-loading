@@ -832,3 +832,121 @@ way back is a round exit button that appears when the pointer moves into the bot
 - The cutout art and the umbrella code stay in place; add `{ couple: true }` to its `stormWedding` entry to bring them
   back.
 - Checked at 1440×810: marquee, lights, lawn, sun and petals are all intact, with no figure. Console clean.
+
+### After Party: a second home scene on its own menu button (draft 4: a real Shibuya street, power on the beat)
+- Owner's request: an energetic idle scene for the after party, playing only from a new menu button labelled "After Party"
+  (icon: a music note in the loop arc). The music will be pop (English and Thai) and anime songs.
+- **History:**
+  - Draft 1 (a concert stage) was rejected.
+  - Draft 2 was a rainy Shibuya crossing in red and black, after King Gnu's "SPECIALZ" opening (Jujutsu Kaisen season 2;
+    the reference video is in `ref/`). Its events were everyday incidents.
+  - Draft 3/3b had six jujutsu-style events (black lightning, slashes, orbs, dome, talismans, eyes) and a colour-shifting logo.
+  - Draft 4 (2026-12-04) follows the owner's note: "a rich, VFX-realistic Shibuya city view; focus on the logo VFX: power
+    particles only (no objects), aura, not too many lines or beams; power aura or blasts on the beat rhythm; keep the slash,
+    which they liked, but make it richer".
+    - All draft-3 events are gone except the slash, along with the sky lightning, comets, pulse ring, the logo's dashed
+      currents, the dry run, and the art for the dome, seal, talisman and rays.
+  - Everything is original and takes only the mood: no characters, techniques or names from the show.
+- **Scene:** `shibuyaNight` (heroes.js), scene id `party` (scenes.js), marked `idle: true`.
+- **The city is a 3D street view**, projected by `sbyCam`:
+  - Camera: eye height 1.7 m, F = 0.82·W, horizon at 54 % of the picture.
+  - Built once by `sbyWorld()` from `rng(7301)`, in metres:
+    - towers down both sides, with facades at X ±15 from z 9 to 118;
+    - the block across the far end at z 128, with a screen tower in the middle; its screen (X ±9, Y 22–40) hangs just
+      above the monogram;
+    - a hazy skyline at z 380–580;
+    - lamps every 18 m.
+  - `paintSbyCity(c, g, mode)` paints three cached layers, each turned into an ImageBitmap. Each comes from its own
+    seeded rng, so all three line up exactly.
+    - **base:** the city unlit. Red sky and low cloud, wet road, pavements, lane marks, two zebra crossings (z 16–22
+      and 109–115), facades with fog by distance, floor lines, dark panes, shopfronts, sign boxes, lamp poles.
+    - **lit:** the lights on black, with solid things painted black so they hide the lights behind them. Windows (most
+      dim, a few bright, lit from the ceiling), shopfronts and their spill on the pavement, the shops' light washing up
+      the facades, vertical signs (カラオケ, 居酒屋, 焼肉…) with halos, billboards, lamps with light cones in the rain,
+      rooftop red lights, and the glow at the end of the street. `paintSbyLit` bakes in bloom by adding the layer,
+      blurred twice, onto itself.
+    - **refl:** the same lights mirrored under the road (Y → −Y), stretched ×1.5, blurred, and broken by ripples.
+  - **Per frame:**
+    - the big screen, changing every bar between waves of power, 祝, a beat pulse and MEEN × MI, with a halo and a
+      rippling reflection down the road;
+    - billboards pulsing on the beat;
+    - rain, splashes, foreground bokeh.
+  - **Background only, soft and dim (owner's note, 2026-12-04):** the owner asked for no people or cars, and for the
+    background to be dimmer and blurrier so the logo and hashtag stand out.
+    - Each layer is blurred once as it is painted (4.5 px; the reflections 3 px), and the base is darkened by 50 %.
+    - The lights are drawn at `SBY_DIM` 0.55.
+    - The screen is drawn into a canvas at 1/5 size and scaled up, so it is out of focus too.
+    - A soft dark shade sits behind the monogram and the hashtag.
+- **Beat clock:** 124 bpm (`SBY_BEAT`), first beat at 2 s. The app has no audio, so the clock is free-running.
+  - Every beat: the aura pulses and power bursts off the letters (GPU glow, fire and sparks from points sampled along
+    them), bigger on each bar's first beat. The city's lights breathe with it.
+  - Beats 12–15 of each 16 are the **charge**: power spirals into the letters from all round, the city dims, the aura
+    swells, and the picture rumbles.
+  - **Drop** on beat 16 (the first at about 9.7 s), cycling through three kinds:
+    - **blast:** power bursts out of the letters. A ring of glow particles races out as the shockwave, with sparks, an
+      upward fire column, a smoke ring, a white-hot core and a flash.
+    - **slash:** eight blades on the eighth notes. Each cut sweeps white-hot in a red bloom; the city on either side
+      slides apart over a black gap with molten edges (white → orange → red as it cools). Each cut throws a glow bloom,
+      70 sparks, 36 dark chips falling under gravity, dust and embers. The last two cross in an X through the monogram,
+      with a burst on beat 4.
+    - **dark spark** (`'flash'`; owner asked for a "black flash" effect, 2026-12-05): two hits, half a beat apart.
+      - On each hit the canvas goes black (0.9) for 75 ms, then a red flare fades over the next 0.2 s. The monogram,
+        hashtag and title stay lit through the blink.
+      - Jagged arcs crackle off the letters: black cores in red halos, from `boltPts`, re-struck every 45 ms. They
+        shrink as each hit decays and fade out by 1.9 s.
+      - Each hit also throws sparks, black chips and red glows off the letters, a dark smoke ring, a kick and a glitch.
+      - The colour cuts straight to crimson on the hit, with no blend, so the logo never shows another colour under
+        the red arcs.
+  - Colour: the blast and slash move the power on through blue → violet → ember (blended over 0.5 s); the dark spark
+    is always crimson. So every colour still shows: blast blue, slash violet, spark crimson, blast ember, and so on.
+  - Dev hook: `__sby.drop('blast' | 'slash' | 'flash')`.
+- **Logo:**
+  - `cursedLogo()` (SVG) is one shape:
+    - the three letter paths are filled in one group, with one opacity for the whole, so nothing doubles where the
+      strokes cross;
+    - the hot rim is masked off inside the letters, so it traces only the outer silhouette, with no lines where one
+      stroke crosses another;
+    - the gold monogram underneath (with its interlace shadows) is hidden while the scene plays and restored on remove.
+      This is the owner's fix, for this scene only.
+  - The fill is dark, with a climbing band of energy; it and the rim are driven by the power level.
+- **Hashtag and title** (owner: revise the hashtag's font and colour; add "After Party" text, then make it bigger; the
+  brush-script hashtag felt out of place):
+  - Both use Chakra Petch italic 700, a sleek, fast italic that fits the neon street beside the script monogram. It
+    replaced Kaushan Script (out of place) and Dela Gothic One (the original), after trying fonts in place in the scene.
+  - Both have a white-hot gradient fill and glow in the power's colour. The hashtag reads `--sby-pw` and `--sby-tint`,
+    which `shibuyaNight` sets on `.hashtag` as the colour moves and removes on dispose.
+  - The side lines (owner: revise them; then no slanted ticks, just a line, with flame flowing out from the hashtag)
+    are for this scene only. The scene adds `.sby-tag` to `.hashtag`, and `styles.css` draws each side as a 16vmin
+    line in the power's colour, white-hot by the text and fading out at its far end (a mask).
+    - No gap (owner: the space between line and hashtag looked odd; blend it into the glow). The flex gap is 0, and
+      each line runs 0.45em in under the lettering, behind it (`z-index: -1` in the now-isolated `.hashtag`). A soft
+      bloom of the power's colour at its inner end merges it into the hashtag's own glow. The line's own glow is centred
+      at that inner end too (owner: the glow sat mid-line and looked odd), so it is brightest by the text and fades out.
+    - Along it, streaks of flame race outward, away from the text, on a 1.2 s loop: three background layers of
+      different lengths and speeds (a hot-headed tongue and two thin streaks), so the flicker never falls in step.
+    - The glow is painted into the backgrounds, not a `filter`: with a drop-shadow, the animation repainted it every
+      frame and cost about 4 fps. `will-change: transform` keeps the lines on their own layer. The scene measures 120 fps
+      with them, the same as without.
+    - The class comes off on dispose, so the gold lines return for the films. The scene pads `.tag-text` sideways by 0.15em
+    so the gradient covers the italic's slant.
+  - The title "AFTER PARTY" is large: 0.058 of the picture height, the owner's 10 % trim. It sits 0.05 of the picture
+    height below the hashtag, so it reads as one lockup with it, and breathes on the beat.
+    - It is drawn on the canvas from a cached image, one per colour. The hashtag's position is read every 0.5 s.
+  - The Google Fonts link loads Chakra Petch, and its `text=` subset now also covers `AFTERPARTY`.
+  - Aura on the canvas: a wide and a tight pre-blurred image per colour (8 in all). The old and new colours are
+    crossfaded; the aura swells on the beat and in the charge.
+  - Flames off the letters: their rate and size follow the beat, charge and flare.
+  - Also: mist, orbiting motes, embers.
+- **Warm-up:** city layers one a frame from the first frame, aura images one a frame, letter points 40 a frame (cached
+  across runs). A resize keeps the old layers up, stretched, until the new ones are ready, and repaints the auras at the
+  new size.
+- **Mode `party`** (engine2d.js) is unchanged: it runs forever and is overlay-free; `?mode=party` skips the menu.
+  - In dev, `window.__sby.drop('blast' | 'slash')` fires a drop now, and `window.__sby.state` reports the beat, charge,
+    event, colour and walk signal.
+- **Checks** (at 1440×810, pane visible):
+  - The logo top is at 237.4 px, and the console is clean.
+  - Rest, blast and slash all run at 120 fps; the worst frame is 9.4 ms.
+  - `blurred()` now frees its scratch canvas right away, so big blurs leave nothing for the garbage collector.
+  - From a fresh load: two long frames (50 ms and 33 ms) at about 0.5 s, under the opening fade.
+  - Resizing to 1280×800 and back brings the city and aura back.
+  - Garden-only and Play reel are unchanged.
